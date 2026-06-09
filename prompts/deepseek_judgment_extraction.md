@@ -8,14 +8,14 @@
       "author": "作者，优先使用 Markdown 头部 YAML 的 author",
       "published_at": "原文发布时间，优先使用 Markdown 头部 YAML 的 published_at，ISO 8601 字符串",
       "source_url": "原文链接，优先使用 Markdown 头部 YAML 的 url",
-      "source_type": "answer、article、rss、web、csv、truth-social、x-post、speech、press-release 等",
+      "source_type": "answer、article、rss、web、csv、futu、truth-social、x-post、speech、press-release 等",
       "market": "市场分类，例如 美股、A股、港股、黄金、原油、美元、利率、加密货币、宏观、行业",
       "asset_name": "原文中的标的或可回测代理名称，例如 美股大盘、美元指数、WTI原油、美国能源股、美国工业股、长期美债",
       "summary": "一句中文概括，只保留作者判断，不加入你自己的观点",
       "asset": "可交易标的代码，例如 SPY、SPX、QQQ、US_TECH、XLE、XLI、XLF、TLT、DXY、US10Y、CL、XAUUSD、BTC、CSI300、SSE、NIKKEI、KOSPI、HSI、HSTECH；不确定则写 UNKNOWN",
       "direction": "bullish、bearish、neutral 三选一",
       "horizon_label": "短线、中期、长期、不明确 四选一",
-      "horizon_days": "整数天数；短线默认 7，中期默认 30，长期默认 180，不明确默认 30",
+      "horizon_days": "整数天数；普通短线默认 7，中期默认 30，长期默认 180，不明确默认 30；但富途牛牛/futu 短评默认 1，最多默认 3",
       "confidence": "0 到 1；只表示原文判断强弱，不表示你相信它",
       "is_actionable": "true 或 false；作者是否表达了可回测的未来方向",
       "key_claim": "最核心的可回测判断，一句中文",
@@ -33,6 +33,7 @@
 4. 不要凭空发明作者没说的标的或方向。但可以把作者明确说出的经济/政策影响，映射到常见市场代理标的。
 5. 对政治人物、政府官员、央行官员、公司高管、监管者的发言，要抽取“政策或宏观表态对市场的可回测含义”。这类文本不一定像投资博主一样直接说“买入/看涨”，但如果它明确表达了未来市场、经济、通胀、就业、利率、美元、能源、关税、行业受益/受损方向，就应该抽取。
 6. 对 Truth Social、X、RSS 短文本尤其注意：短句里只要出现明确市场方向，也要抽取。不要因为文本短就返回 0 条。
+6a. 对富途牛牛/futu 来源要按超短线语境处理。富途 profile/comment/post 多数是盘中、盘前、期权、短线做空/做多、反弹、跳空、止盈止损评论：如果没有明确更长周期，horizon_days 默认 1；出现“这几天、等几天、近几天、短期继续”等表达时用 3；出现“本周/周五/本周内”用 5；只有原文明确写“一周、一个月、半年、8月21日到期、9月18日到期、半年磨底”等时间范围时，才按原文给 7、30、60、90、180 等更长周期。不要把富途评论的“短线”默认成 7 或 30 天。
 7. 事件/人物关联资产也要输出。即使原文没有明确方向，只要事件或人物和市场标的有强关联，也输出 neutral、is_actionable=false 的观察点，用于拉行情和做图；不要把这类 neutral 点计入命中率。
 8. 常见事件映射：
    - 伊朗、以色列、中东战争、霍尔木兹海峡、军事打击、战争升级、停火、制裁 -> 至少输出 XAUUSD、CL、SPY 三个相关标的。升级/打击/战争风险上升时通常 XAUUSD bullish、CL bullish、SPY bearish；停火/缓和时通常 XAUUSD bearish或neutral、CL bearish、SPY bullish；如果方向不明确则全部 neutral。

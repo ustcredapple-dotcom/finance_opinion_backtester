@@ -17,6 +17,11 @@ from .text_utils import html_to_text, safe_filename
 
 
 DEFAULT_SOURCE_USER_AGENT = "Mozilla/5.0 market-belief-backtester/0.2"
+FUTU_SOURCE_USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/125.0.0.0 Safari/537.36 Edg/125.0.0.0"
+)
 RSS_NAMESPACES = {
     "atom": "http://www.w3.org/2005/Atom",
     "content": "http://purl.org/rss/1.0/modules/content/",
@@ -127,6 +132,7 @@ def fetch_futu_profile(
     author: str = "",
     timeout: int = 30,
     auth_header: str = "",
+    max_items: int = 50,
 ) -> list[SourceStatement]:
     """Capture a public Futu/NiuNiu profile page as a source document.
 
@@ -137,11 +143,33 @@ def fetch_futu_profile(
     """
     if "futunn.com" not in urlparse(profile_url).netloc.lower():
         raise ValueError("futu-fetch 需要 q.futunn.com 或 futunn.com 的 profile 页面链接。")
-    html = _read_url(profile_url, timeout=timeout, auth_header=auth_header)
-    items = _parse_futu_profile_html(html, profile_url=profile_url, author=author)
+    html = _read_url(
+        profile_url,
+        timeout=timeout,
+        auth_header=auth_header,
+        extra_headers={
+            "User-Agent": FUTU_SOURCE_USER_AGENT,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        },
+    )
+    state = _extract_futu_initial_state(html)
+    items = _parse_futu_profile_state(state, profile_url=profile_url, author=author) if state else []
+    raw_payloads = [html]
+    if state and len(items) < max_items:
+        more_items, more_payloads = _fetch_futu_more_items(
+            state=state,
+            profile_url=profile_url,
+            author=author,
+            timeout=timeout,
+            auth_header=auth_header,
+            max_items=max_items,
+        )
+        items.extend(more_items)
+        raw_payloads.extend(more_payloads)
+    items = _dedupe_statements(items)[:max_items]
     if items:
         _clear_saved_source_type(out_dir, "futu")
-        return save_source_statements(items, out_dir, raw_payload=html, raw_name="futu_profile.html")
+        return save_source_statements(items, out_dir, raw_payload="\n\n".join(raw_payloads), raw_name="futu_profile.html")
 
     fallback_title = _extract_html_title(html) or profile_url
     fallback_text = html_to_text(_extract_body_html(html) or html)
@@ -257,6 +285,10 @@ def _parse_futu_profile_html(html: str, profile_url: str, author: str) -> list[S
     state = _extract_futu_initial_state(html)
     if not state:
         return []
+    return _parse_futu_profile_state(state, profile_url=profile_url, author=author)
+
+
+def _parse_futu_profile_state(state: dict[str, Any], profile_url: str, author: str) -> list[SourceStatement]:
     target_uid = str(state.get("targetUid") or "")
     profile_author = author or (
         state.get("userInfo", {}).get("userInfo", {}).get("nick")
@@ -264,20 +296,132 @@ def _parse_futu_profile_html(html: str, profile_url: str, author: str) -> list[S
         or ""
     )
     feeds = state.get("feedData", {}).get("feed") or []
+    return _futu_statements_from_feeds(
+        feeds=feeds,
+        profile_url=profile_url,
+        target_uid=target_uid,
+        author=profile_author,
+    )
+
+
+def _futu_statements_from_feeds(
+    feeds: list[Any],
+    profile_url: str,
+    target_uid: str,
+    author: str,
+) -> list[SourceStatement]:
     statements: list[SourceStatement] = []
     seen: set[str] = set()
     for index, feed in enumerate(feeds, start=1):
+        if not isinstance(feed, dict):
+            continue
         statements.extend(
             _futu_statements_from_feed(
                 feed=feed,
                 profile_url=profile_url,
                 target_uid=target_uid,
-                author=profile_author,
+                author=author,
                 fallback_index=index,
                 seen=seen,
             )
         )
     return statements
+
+
+def _fetch_futu_more_items(
+    state: dict[str, Any],
+    profile_url: str,
+    author: str,
+    timeout: int,
+    auth_header: str,
+    max_items: int,
+) -> tuple[list[SourceStatement], list[str]]:
+    feed_data = state.get("feedData") or {}
+    target_uid = str(state.get("targetUid") or "")
+    profile_author = author or (
+        state.get("userInfo", {}).get("userInfo", {}).get("nick")
+        or state.get("userInfo", {}).get("userInfo", {}).get("nickname")
+        or ""
+    )
+    url_type = str(feed_data.get("urlType") or "/post/all")
+    params = _futu_request_params(target_uid=target_uid, url_type=url_type, feed_data=feed_data, next_page=True)
+    statements: list[SourceStatement] = []
+    payloads: list[str] = []
+
+    for _ in range(50):
+        if len(statements) >= max_items or not params.get("more_mark"):
+            break
+        url = "https://q.futunn.com/nnq/personal-list?" + urlencode(params)
+        try:
+            payload = _read_url(
+                url,
+                timeout=timeout,
+                auth_header=auth_header,
+                extra_headers={
+                    "User-Agent": FUTU_SOURCE_USER_AGENT,
+                    "Accept": "application/json, text/plain, */*",
+                    "Referer": profile_url,
+                },
+            )
+            data = json.loads(payload)
+        except Exception:
+            break
+
+        payloads.append(f"<!-- futu page: {url} -->\n{payload}")
+        page_items = _futu_statements_from_feeds(
+            feeds=data.get("feed") or [],
+            profile_url=profile_url,
+            target_uid=target_uid,
+            author=profile_author,
+        )
+        statements.extend(page_items)
+        if not data.get("has_more"):
+            break
+        params = _futu_request_params(target_uid=target_uid, url_type=url_type, feed_data=data, next_page=True)
+    return _dedupe_statements(statements)[:max_items], payloads
+
+
+def _futu_request_params(
+    target_uid: str,
+    url_type: str,
+    feed_data: dict[str, Any],
+    next_page: bool,
+) -> dict[str, Any]:
+    type_map = {
+        "/post/all": 301,
+        "/post/original": 300,
+        "/post/best": 303,
+        "/post/hot": 305,
+        "/column": 302,
+        "/live": 304,
+        "/note": 1000,
+    }
+    params: dict[str, Any] = {
+        "type": type_map.get(url_type, 301),
+        "num": 10,
+        "load_list_type": 1 if next_page else 2,
+        "target_uid": target_uid,
+    }
+    for key in ("multi_prefer_lang", "sequence", "refresh_cycle_info"):
+        value = feed_data.get(key)
+        if value not in (None, ""):
+            params[key] = value
+    more_mark = feed_data.get("more_mark")
+    if next_page and more_mark:
+        params["more_mark"] = more_mark
+    return params
+
+
+def _dedupe_statements(items: list[SourceStatement]) -> list[SourceStatement]:
+    seen: set[str] = set()
+    deduped: list[SourceStatement] = []
+    for item in items:
+        key = _statement_key(item)
+        if key in seen:
+            continue
+        seen.add(key)
+        deduped.append(item)
+    return deduped
 
 
 def _extract_futu_initial_state(html: str) -> dict[str, Any]:
@@ -536,8 +680,15 @@ def _statement_key(statement: SourceStatement) -> str:
     return statement.url or statement.id or f"{statement.published_at}:{statement.title}"
 
 
-def _read_url(url: str, timeout: int = 30, auth_header: str = "") -> str:
+def _read_url(
+    url: str,
+    timeout: int = 30,
+    auth_header: str = "",
+    extra_headers: dict[str, str] | None = None,
+) -> str:
     headers = {"User-Agent": DEFAULT_SOURCE_USER_AGENT}
+    if extra_headers:
+        headers.update(extra_headers)
     headers.update(_parse_header_line(auth_header))
     request = Request(url, headers=headers)
     with urlopen(request, timeout=timeout) as response:

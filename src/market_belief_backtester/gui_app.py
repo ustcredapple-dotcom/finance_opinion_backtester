@@ -464,6 +464,7 @@ class FinanceBacktesterApp(tk.Tk):
             out_dir=paths.zhihu_posts,
             author=context["display_name"],
             auth_header=context["futu_auth_header"],
+            max_items=context["max_items"],
         )
         self._log(f"已保存 {len(items)} 条富途牛牛 profile 内容。")
         self._progress_done("富途牛牛采集完成")
@@ -514,6 +515,18 @@ class FinanceBacktesterApp(tk.Tk):
 
     def _analysis_prompt(self, context: dict) -> str:
         base_prompt = load_prompt(DEFAULT_PROMPT_FILE)
+        selected_sources = set(context.get("selected_sources") or [])
+        source_prompt = ""
+        if "futu" in selected_sources:
+            source_prompt += (
+                "\n\n信息源规则：富途牛牛/futu 超短线评论。\n"
+                "如果 Markdown 头部 type 是 futu，或者正文来自富途牛牛 profile/comment/post，请把它当作盘中/盘前/短线交易语境处理。\n"
+                "这类评论里的“反弹、跳空、做空机会、止盈、止损、put/call、盘前、今天、等一下、再看看”等，默认是在预测当天走势，horizon_days=1。\n"
+                "如果原文说“这几天、近几天、等几天、短期继续”，horizon_days=3。\n"
+                "如果原文说“本周、本周内、周五前”，horizon_days=5。\n"
+                "只有原文明说“一周、一个月、半年、某个期权到期日、可以磨半年”等更长时间，才按原文给 7、30、60、90、180 等周期。\n"
+                "不要把富途短评的短线判断默认成 7 天或 30 天。\n"
+            )
         persona_type = context.get("persona_type") or "跟随者"
         if persona_type == "影响者":
             role_prompt = (
@@ -529,7 +542,7 @@ class FinanceBacktesterApp(tk.Tk):
                 "请优先抽取其明确表达的市场方向判断，不要把每个背景信息都强行当作预测。"
                 "但如果文中明确提到强相关事件、人物或行业，例如伊朗战争、马斯克、英伟达、银行股、高股息资产，也可以补充输出相关标的的 neutral 观察点，is_actionable=false，只用于展示和拉行情，不计入准确率。"
             )
-        return base_prompt + role_prompt
+        return base_prompt + source_prompt + role_prompt
 
     def _fetch_prices(self, context: dict) -> None:
         paths = context["paths"]

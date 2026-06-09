@@ -74,6 +74,7 @@ def main() -> None:
     futu_parser.add_argument("--out-dir", default="work/source_posts", help="保存目录。")
     futu_parser.add_argument("--author", default="", help="作者名。")
     futu_parser.add_argument("--auth-header", default="", help="可选，请求头，例如 Cookie: ... 或 Authorization: Bearer ...")
+    futu_parser.add_argument("--max-items", type=int, default=50, help="最多保存条数。")
     futu_parser.set_defaults(func=_cmd_futu_fetch)
 
     csv_import_parser = subparsers.add_parser("statement-csv-import", help="导入外部发言 CSV，并保存成 Markdown。")
@@ -259,6 +260,7 @@ def _cmd_futu_fetch(args: argparse.Namespace) -> None:
         out_dir=args.out_dir,
         author=args.author,
         auth_header=args.auth_header,
+        max_items=args.max_items,
     )
     print(f"已保存 {len(items)} 条富途牛牛 profile 内容到 {args.out_dir}")
 
