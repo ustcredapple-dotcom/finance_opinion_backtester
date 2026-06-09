@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import tempfile
+import json
 import xml.etree.ElementTree as ET
 from datetime import date
 from pathlib import Path
@@ -8,6 +9,7 @@ from unittest import TestCase
 
 from market_belief_backtester.sources import (
     _feed_url_with_dates,
+    _parse_futu_profile_html,
     _parse_rss_or_atom,
     _should_backfill_trumpstruth,
     import_statement_csv,
@@ -79,6 +81,48 @@ class SourceImportTests(TestCase):
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0].author, "Example Author")
         self.assertIn("Tariffs will make stocks stronger.", items[0].text)
+
+    def test_parse_futu_initial_state_into_separate_posts(self) -> None:
+        state = {
+            "targetUid": "232693481",
+            "userInfo": {"userInfo": {"nick": "Example Futu User"}},
+            "feedData": {
+                "feed": [
+                    {
+                        "author_info": {"user_id": "232693481", "nick_name": "Example Futu User"},
+                        "summary": {
+                            "rich_text": [
+                                {"stock": {"stock_name": "IonQ Inc", "display_symbol": "IONQ.US"}},
+                                {"text": " This time, the low could reach 35."},
+                            ]
+                        },
+                        "common": {"feed_id": "116698618462612", "timestamp": "1780679603"},
+                    },
+                    {
+                        "author_info": {"user_id": "1", "nick_name": "Other"},
+                        "summary": {"rich_text": [{"stock": {"stock_name": "IonQ Inc", "display_symbol": "IONQ.US"}}]},
+                        "common": {"feed_id": "116698940309908", "timestamp": "1780684514"},
+                        "comment": {
+                            "comment_items": [
+                                {
+                                    "comment_id": "116698947780612",
+                                    "timestamp": "1780684628",
+                                    "author": {"user_id": "232693481", "nick_name": "Example Futu User"},
+                                    "rich_text_items": [{"text": "They just won't listen."}],
+                                }
+                            ]
+                        },
+                    },
+                ]
+            },
+        }
+        html = f"<script>window.__INITIAL_STATE__={json.dumps(state)};(function(){{}}());</script>"
+
+        items = _parse_futu_profile_html(html, "https://q.futunn.com/profile/232693481/post/all", "")
+
+        self.assertEqual(len(items), 2)
+        self.assertIn("low could reach 35", items[0].text)
+        self.assertIn("They just won't listen", items[1].text)
 
     def test_trumpstruth_feed_backfill_detection_and_url(self) -> None:
         self.assertTrue(_should_backfill_trumpstruth("https://www.trumpstruth.org/feed"))

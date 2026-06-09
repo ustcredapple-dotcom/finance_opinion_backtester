@@ -29,6 +29,26 @@ DJI,yahoo,^DJI,道琼斯工业指数,
 RUT,yahoo,^RUT,罗素2000指数,
 VIX,yahoo,^VIX,VIX波动率指数,
 QQQ,yahoo,QQQ,纳斯达克100 ETF,
+QTUM,yahoo,QTUM,Defiance Quantum ETF,量子计算主题ETF
+QUANTUM,yahoo,QTUM,Defiance Quantum ETF,宽泛量子计算/量子股主题代理
+QUANTUM_STOCKS,yahoo,QTUM,Defiance Quantum ETF,宽泛量子计算/量子股主题代理
+QUANTUM_COMPUTING,yahoo,QTUM,Defiance Quantum ETF,宽泛量子计算/量子股主题代理
+IONQ,yahoo,IONQ,IonQ Inc,量子计算公司
+IONQ_US,yahoo,IONQ,IonQ Inc,量子计算公司
+RGTI,yahoo,RGTI,Rigetti Computing,量子计算公司
+RIGETTI,yahoo,RGTI,Rigetti Computing,量子计算公司
+QBTS,yahoo,QBTS,D-Wave Quantum,量子计算公司
+DWAVE,yahoo,QBTS,D-Wave Quantum,量子计算公司
+DWAVE_QUANTUM,yahoo,QBTS,D-Wave Quantum,量子计算公司
+QUBT,yahoo,QUBT,Quantum Computing Inc,量子计算公司
+QCI,yahoo,QUBT,Quantum Computing Inc,量子计算公司
+ARQQ,yahoo,ARQQ,Arqit Quantum,量子加密/量子安全相关公司
+QMCO,yahoo,QMCO,Quantum Corporation,名称含Quantum但主营存储软件硬件，注意不要和量子计算混淆
+IBM,yahoo,IBM,IBM,量子计算研发相关大型科技公司
+GOOG,yahoo,GOOG,Alphabet C,量子计算研发相关大型科技公司
+GOOGL_Q,yahoo,GOOGL,Alphabet A,量子计算研发相关大型科技公司
+HON,yahoo,HON,Honeywell,Quantinuum关联公司
+NVDA_Q,yahoo,NVDA,NVIDIA,量子计算生态/加速计算相关大型科技公司
 SPY,yahoo,SPY,标普500 ETF,
 TLT,yahoo,TLT,美国长期国债ETF,用于长期美债价格/降息预期代理；注意它和收益率方向相反
 XLE,yahoo,XLE,美国能源股ETF,Energy Select Sector SPDR Fund

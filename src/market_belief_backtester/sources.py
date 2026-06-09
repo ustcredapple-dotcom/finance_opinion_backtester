@@ -137,21 +137,31 @@ def fetch_futu_profile(
     """
     if "futunn.com" not in urlparse(profile_url).netloc.lower():
         raise ValueError("futu-fetch 需要 q.futunn.com 或 futunn.com 的 profile 页面链接。")
-    items = fetch_web_page(
-        url=profile_url,
-        out_dir=out_dir,
-        author=author,
-        source_type="futu",
-        timeout=timeout,
-        auth_header=auth_header,
-    )
-    if not items or len(items[0].text.strip()) < 80:
+    html = _read_url(profile_url, timeout=timeout, auth_header=auth_header)
+    items = _parse_futu_profile_html(html, profile_url=profile_url, author=author)
+    if items:
+        _clear_saved_source_type(out_dir, "futu")
+        return save_source_statements(items, out_dir, raw_payload=html, raw_name="futu_profile.html")
+
+    fallback_title = _extract_html_title(html) or profile_url
+    fallback_text = html_to_text(_extract_body_html(html) or html)
+    if len(fallback_text.strip()) < 80:
         raise RuntimeError(
             "富途页面没有返回足够的可保存文本。常见原因是页面需要登录、地区访问受限，"
             "或内容由客户端动态加载。可以在浏览器登录后传入 Cookie/header，"
             "或者把页面文字整理成 CSV 后用 statement-csv-import 导入。"
         )
-    return items
+    statement = SourceStatement(
+        id=_stable_id(profile_url, int(time.time())),
+        source_type="futu",
+        title=fallback_title,
+        author=author,
+        published_at=None,
+        url=profile_url,
+        text=fallback_text,
+    )
+    _clear_saved_source_type(out_dir, "futu")
+    return save_source_statements([statement], out_dir, raw_payload=html, raw_name="futu_profile.html")
 
 
 def save_source_statements(
@@ -183,6 +193,16 @@ def save_source_statements(
 
     _write_index(out_path / "index.csv", saved)
     return saved
+
+
+def _clear_saved_source_type(out_dir: str | Path, source_type: str) -> None:
+    out_path = Path(out_dir)
+    for pattern in (f"*_ {source_type}_*.md", f"*_{source_type}_*.md"):
+        for path in (out_path / "text").glob(pattern):
+            path.unlink(missing_ok=True)
+    for pattern in (f"*_ {source_type}_*.json", f"*_{source_type}_*.json"):
+        for path in (out_path / "raw").glob(pattern):
+            path.unlink(missing_ok=True)
 
 
 def _parse_rss_or_atom(root: ET.Element, feed_url: str, author: str, source_type: str) -> list[SourceStatement]:
@@ -231,6 +251,186 @@ def _parse_rss_or_atom(root: ET.Element, feed_url: str, author: str, source_type
             )
         )
     return items
+
+
+def _parse_futu_profile_html(html: str, profile_url: str, author: str) -> list[SourceStatement]:
+    state = _extract_futu_initial_state(html)
+    if not state:
+        return []
+    target_uid = str(state.get("targetUid") or "")
+    profile_author = author or (
+        state.get("userInfo", {}).get("userInfo", {}).get("nick")
+        or state.get("userInfo", {}).get("userInfo", {}).get("nickname")
+        or ""
+    )
+    feeds = state.get("feedData", {}).get("feed") or []
+    statements: list[SourceStatement] = []
+    seen: set[str] = set()
+    for index, feed in enumerate(feeds, start=1):
+        statements.extend(
+            _futu_statements_from_feed(
+                feed=feed,
+                profile_url=profile_url,
+                target_uid=target_uid,
+                author=profile_author,
+                fallback_index=index,
+                seen=seen,
+            )
+        )
+    return statements
+
+
+def _extract_futu_initial_state(html: str) -> dict[str, Any]:
+    match = re.search(r"window\.__INITIAL_STATE__=(\{.*?\});\s*\(function", html, flags=re.DOTALL)
+    if not match:
+        return {}
+    try:
+        return json.loads(match.group(1))
+    except json.JSONDecodeError:
+        return {}
+
+
+def _futu_statements_from_feed(
+    feed: dict[str, Any],
+    profile_url: str,
+    target_uid: str,
+    author: str,
+    fallback_index: int,
+    seen: set[str],
+) -> list[SourceStatement]:
+    statements: list[SourceStatement] = []
+    common = feed.get("common") or feed.get("feed_comm") or {}
+    feed_id = str(common.get("feed_id") or feed.get("feed_id") or fallback_index)
+    feed_url = f"https://q.futunn.com/feed/{feed_id}" if feed_id else f"{profile_url}#feed-{fallback_index}"
+    stock_context = _futu_stock_context(feed)
+    summary = feed.get("summary") or {}
+    author_info = feed.get("author_info") or feed.get("user_info") or {}
+    summary_text = _futu_rich_text_to_plain(summary.get("rich_text") or [])
+    if summary_text and _same_futu_user(author_info, target_uid):
+        key = f"feed:{feed_id}"
+        if key not in seen:
+            seen.add(key)
+            statements.append(
+                SourceStatement(
+                    id=safe_filename(f"feed_{feed_id}"),
+                    source_type="futu",
+                    title=_futu_title(feed, summary_text),
+                    author=author or str(author_info.get("nick_name") or ""),
+                    published_at=_futu_datetime(common.get("timestamp")),
+                    url=feed_url,
+                    text=_join_nonempty([stock_context, summary_text]),
+                )
+            )
+
+    for comment in _futu_comment_items(feed):
+        comment_author = comment.get("author") or {}
+        if not _same_futu_user(comment_author, target_uid):
+            continue
+        comment_text = _futu_rich_text_to_plain(comment.get("rich_text_items") or []) or str(comment.get("content") or "")
+        if not comment_text.strip():
+            continue
+        comment_id = str(comment.get("comment_id") or f"{feed_id}_{len(statements) + 1}")
+        key = f"comment:{comment_id}"
+        if key in seen:
+            continue
+        seen.add(key)
+        statements.append(
+            SourceStatement(
+                id=safe_filename(f"feed_{feed_id}_comment_{comment_id}"),
+                source_type="futu",
+                title=_futu_title(feed, comment_text),
+                author=author or str(comment_author.get("nick_name") or ""),
+                published_at=_futu_datetime(comment.get("timestamp") or common.get("timestamp")),
+                url=f"{feed_url}#comment-{comment_id}",
+                text=_join_nonempty([stock_context, comment_text]),
+            )
+        )
+    return statements
+
+
+def _futu_comment_items(feed: dict[str, Any]) -> list[dict[str, Any]]:
+    comments: list[dict[str, Any]] = []
+    for item in feed.get("comment_items") or []:
+        if isinstance(item, dict):
+            comments.append(item)
+    comment_block = feed.get("comment") or {}
+    for item in comment_block.get("comment_items") or []:
+        if isinstance(item, dict):
+            comments.append(item)
+    return comments
+
+
+def _same_futu_user(user: dict[str, Any], target_uid: str) -> bool:
+    if not target_uid:
+        return True
+    return str(user.get("user_id") or user.get("userId") or "") == target_uid
+
+
+def _futu_title(feed: dict[str, Any], text: str) -> str:
+    common = feed.get("common") or feed.get("feed_comm") or {}
+    title = str(feed.get("feed_title") or common.get("feed_title") or "").strip()
+    if title:
+        return html_to_text(title)[:120]
+    cleaned = re.sub(r"\s+", " ", html_to_text(text)).strip()
+    return cleaned[:80] or "Futu post"
+
+
+def _futu_stock_context(feed: dict[str, Any]) -> str:
+    stocks: list[str] = []
+    for stock in _futu_iter_stocks(feed):
+        name = str(stock.get("stock_name") or "").strip()
+        symbol = str(stock.get("display_symbol") or stock.get("symbol") or stock.get("stock_code") or "").strip()
+        label = f"${name} ({symbol})$" if name and symbol else f"${symbol or name}$"
+        if label not in stocks and label.strip("$"):
+            stocks.append(label)
+    return "相关标的：" + " ".join(stocks) if stocks else ""
+
+
+def _futu_iter_stocks(value: Any) -> list[dict[str, Any]]:
+    stocks: list[dict[str, Any]] = []
+    if isinstance(value, dict):
+        stock = value.get("stock")
+        if isinstance(stock, dict):
+            stocks.append(stock)
+        for child in value.values():
+            stocks.extend(_futu_iter_stocks(child))
+    elif isinstance(value, list):
+        for child in value:
+            stocks.extend(_futu_iter_stocks(child))
+    return stocks
+
+
+def _futu_rich_text_to_plain(items: list[Any]) -> str:
+    parts: list[str] = []
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        if "text" in item:
+            parts.append(str(item.get("text") or ""))
+        elif isinstance(item.get("stock"), dict):
+            stock = item["stock"]
+            name = str(stock.get("stock_name") or "").strip()
+            symbol = str(stock.get("display_symbol") or stock.get("symbol") or stock.get("stock_code") or "").strip()
+            parts.append(f"${name} ({symbol})$" if name and symbol else f"${symbol or name}$")
+        elif isinstance(item.get("emotion"), dict):
+            parts.append(str(item["emotion"].get("text") or ""))
+    text = " ".join(parts)
+    text = html_to_text(text.replace("<br/>", "\n").replace("<br>", "\n"))
+    return re.sub(r"[ \t]+", " ", text).strip()
+
+
+def _futu_datetime(timestamp: Any) -> datetime | None:
+    try:
+        value = int(str(timestamp))
+    except (TypeError, ValueError):
+        return None
+    if value <= 0:
+        return None
+    return datetime.fromtimestamp(value)
+
+
+def _join_nonempty(parts: list[str]) -> str:
+    return "\n".join(part.strip() for part in parts if part and part.strip())
 
 
 def _render_markdown(statement: SourceStatement) -> str:
