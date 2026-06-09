@@ -334,7 +334,7 @@ class FinanceBacktesterApp(tk.Tk):
             "selected_sources": selected_sources,
             "persona_type": config["persona_type"],
             "api_key": api_key,
-            "cookie": self._load_or_save_cookie(paths),
+            "cookie": self._load_or_save_cookie(paths) if "zhihu" in selected_sources else None,
             "model": config["model"],
             "base_url": config["base_url"],
             "max_items": config["max_items"],
@@ -364,7 +364,10 @@ class FinanceBacktesterApp(tk.Tk):
             cookie_path = paths.zhihu_posts.parent / "zhihu_cookie.txt"
             cookie_path.write_text(cookie, encoding="utf-8")
             return cookie
-        cookie_file = Path(self.cookie_file_var.get().strip())
+        cookie_file_text = self.cookie_file_var.get().strip()
+        if not cookie_file_text:
+            return None
+        cookie_file = Path(cookie_file_text)
         if cookie_file.exists():
             return normalize_cookie_text(cookie_file.read_text(encoding="utf-8"))
         return None
