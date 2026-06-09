@@ -445,10 +445,10 @@ def render_html_report(
     {_render_summary_table(summaries, price_series)}
     <h2>行情走势与观点节点</h2>
     <div class="legend small">
-      <span class="bull">▲ 看涨观点</span>
-      <span class="bear">▼ 看跌观点</span>
-      <span class="neutral">◆ 中性/震荡</span>
-      <span class="muted">空心点表示未到期或无法完整回测</span>
+      <span class="bull">▲ 当日总体看涨</span>
+      <span class="bear">▼ 当日总体看跌</span>
+      <span class="neutral">● 当日中性观察</span>
+      <span class="muted">■ 多空混合；图中数字是当天判断条数，点击跳到当天明细</span>
     </div>
     {''.join(chart_sections)}
   </main>
@@ -573,6 +573,7 @@ def _daily_group_payload(asset: str, statements: list[EvaluatedStatement]) -> li
         bullish = sum(1 for item in sorted_items if item.statement.direction is Direction.BULLISH)
         bearish = sum(1 for item in sorted_items if item.statement.direction is Direction.BEARISH)
         neutral = sum(1 for item in sorted_items if item.statement.direction is Direction.NEUTRAL)
+        aggregate_direction = _daily_aggregate_direction(sorted_items)
         chart_date = next(
             (item.entry_date for item in sorted_items if item.entry_date is not None),
             sorted_items[0].statement.published_at.date(),
@@ -586,6 +587,7 @@ def _daily_group_payload(asset: str, statements: list[EvaluatedStatement]) -> li
                 "bullish": bullish,
                 "bearish": bearish,
                 "neutral": neutral,
+                "direction": aggregate_direction,
                 "summary": _daily_summary_text(day, sorted_items),
             }
         )
@@ -718,6 +720,7 @@ def _interactive_chart_script() -> str:
   document.body.appendChild(tooltip);
 
   const colorFor = (direction) => direction === "bullish" ? "#0b63ce" : direction === "bearish" ? "#7c3aed" : "#475569";
+  const dailyColorFor = (direction) => direction === "bullish" ? "#2563eb" : direction === "bearish" ? "#7c3aed" : direction === "mixed" ? "#b45309" : "#475569";
   const fmt = (value) => Number.isFinite(value) ? value.toFixed(2) : "N/A";
   const fmtPct = (value) => Number.isFinite(value) ? (value * 100).toFixed(1) + "%" : "N/A";
   function drawStatementMarker(ctx, x, y, direction, color, filled) {
@@ -748,10 +751,25 @@ def _interactive_chart_script() -> str:
     ctx.shadowColor = "transparent";
   }
   function drawDailyMarker(ctx, x, y, group) {
-    const radius = Math.max(8, Math.min(15, 7 + Math.sqrt(group.total || 1) * 1.8));
+    const radius = Math.max(9, Math.min(17, 8 + Math.sqrt(group.total || 1) * 1.6));
+    const direction = group.direction || "neutral";
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    if (direction === "bullish") {
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius * 0.95, y + radius * 0.82);
+      ctx.lineTo(x - radius * 0.95, y + radius * 0.82);
+      ctx.closePath();
+    } else if (direction === "bearish") {
+      ctx.moveTo(x, y + radius);
+      ctx.lineTo(x + radius * 0.95, y - radius * 0.82);
+      ctx.lineTo(x - radius * 0.95, y - radius * 0.82);
+      ctx.closePath();
+    } else if (direction === "mixed") {
+      ctx.rect(x - radius * 0.8, y - radius * 0.8, radius * 1.6, radius * 1.6);
+    } else {
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+    }
+    ctx.fillStyle = dailyColorFor(direction);
     ctx.fill();
     ctx.lineWidth = 2;
     ctx.strokeStyle = "#ffffff";
@@ -866,28 +884,6 @@ def _interactive_chart_script() -> str:
         state.dailyMarkers.push({ x, y, r: radius, group, bar });
       });
 
-      const overlapCounter = new Map();
-      data.statements.forEach((s) => {
-        let localIndex = localIndexForDate(s.date);
-        if (localIndex < 0 || localIndex >= bars.length) return;
-        const bar = bars[localIndex];
-        const x = xForIndex(localIndex);
-        const baseY = yFor(bar.close);
-        const key = `${Math.round(x)}:${Math.round(baseY)}`;
-        const count = overlapCounter.get(key) || 0;
-        overlapCounter.set(key, count + 1);
-        const angle = count * 1.35;
-        const rOffset = count === 0 ? 0 : 6 + Math.floor(count / 2) * 2.5;
-        const mx = x + Math.cos(angle) * rOffset;
-        const my = baseY + Math.sin(angle) * rOffset;
-        const color = colorFor(s.direction);
-        ctx.beginPath();
-        drawStatementMarker(ctx, mx, my, s.direction, color, s.status === "backtested");
-        ctx.lineWidth = s.correct === true ? 2.0 : 1.2;
-        ctx.strokeStyle = color;
-        ctx.stroke();
-        state.markers.push({ x: mx, y: my, r: 5.5, statement: s, bar });
-      });
     }
 
     function markerAt(clientX, clientY) {
@@ -972,6 +968,18 @@ def _interactive_chart_script() -> str:
 
 def _daily_anchor(asset: str, day: date) -> str:
     return f"day_{_safe_dom_id(asset)}_{day.isoformat().replace('-', '_')}"
+
+
+def _daily_aggregate_direction(items: list[EvaluatedStatement]) -> str:
+    bullish = sum(1 for item in items if item.statement.direction is Direction.BULLISH)
+    bearish = sum(1 for item in items if item.statement.direction is Direction.BEARISH)
+    if bullish > bearish:
+        return "bullish"
+    if bearish > bullish:
+        return "bearish"
+    if bullish and bearish:
+        return "mixed"
+    return "neutral"
 
 
 def _daily_summary_text(day: date, items: list[EvaluatedStatement]) -> str:
