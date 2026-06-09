@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+build/
+dist/
+*.spec
+*.exe
+
+.env
+*.key
+*cookie*.txt
+
+work/
+outputs/
+data/profiles/
+*.log

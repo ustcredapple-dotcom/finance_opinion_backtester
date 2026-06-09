@@ -1,0 +1,10 @@
+[project]
+name = "market-belief-backtester"
+version = "0.1.0"
+description = "Collect market commentary, align it with prices, and backtest directional accuracy."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+mbt = "market_belief_backtester.cli:main"
+finance-gui = "market_belief_backtester.gui_app:main"

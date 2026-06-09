@@ -1,0 +1,133 @@
+asset,provider,symbol,name,note
+CL,yahoo,CL=F,WTI原油期货,作者说原油时默认用NYMEX WTI连续期货
+WTI,yahoo,CL=F,WTI原油期货,
+BCO,yahoo,BZ=F,Brent原油期货,如果作者说布油/Brent则用ICE Brent连续期货
+BRENT,yahoo,BZ=F,Brent原油期货,
+XAUUSD,yahoo,GC=F,COMEX黄金期货,Yahoo无稳定现货XAUUSD时用黄金连续期货近似
+GOLD,yahoo,GC=F,COMEX黄金期货,
+XAGUSD,yahoo,SI=F,COMEX白银期货,Yahoo无稳定现货XAGUSD时用白银连续期货近似
+SILVER,yahoo,SI=F,COMEX白银期货,
+COPPER,yahoo,HG=F,COMEX铜期货,
+ALUMINUM,yahoo,ALI=F,铝期货,
+SOYBEAN,yahoo,ZS=F,CBOT大豆期货,
+CORN,yahoo,ZC=F,CBOT玉米期货,
+WHEAT,yahoo,ZW=F,CBOT小麦期货,
+DXY,yahoo,DX-Y.NYB,美元指数,
+US10Y,yahoo,^TNX,美国10年期国债收益率,Yahoo以收益率*10展示TNX
+USDJPY,yahoo,JPY=X,美元兑日元,
+USDCNH,yahoo,CNH=X,美元兑离岸人民币,
+EURUSD,yahoo,EURUSD=X,欧元兑美元,
+GBPUSD,yahoo,GBPUSD=X,英镑兑美元,
+BTC,yahoo,BTC-USD,比特币美元,
+BTCUSD,yahoo,BTC-USD,比特币美元,
+ETH,yahoo,ETH-USD,以太坊美元,
+ETHUSD,yahoo,ETH-USD,以太坊美元,
+SPX,yahoo,^GSPC,标普500指数,
+NDX,yahoo,^NDX,纳斯达克100指数,
+IXIC,yahoo,^IXIC,纳斯达克综合指数,
+DJI,yahoo,^DJI,道琼斯工业指数,
+RUT,yahoo,^RUT,罗素2000指数,
+VIX,yahoo,^VIX,VIX波动率指数,
+QQQ,yahoo,QQQ,纳斯达克100 ETF,
+SPY,yahoo,SPY,标普500 ETF,
+TLT,yahoo,TLT,美国长期国债ETF,用于长期美债价格/降息预期代理；注意它和收益率方向相反
+XLE,yahoo,XLE,美国能源股ETF,Energy Select Sector SPDR Fund
+XLI,yahoo,XLI,美国工业股ETF,Industrial Select Sector SPDR Fund；用于制造业/基建/工业政策代理
+XLF,yahoo,XLF,美国金融股ETF,Financial Select Sector SPDR Fund；用于银行/金融监管政策代理
+IWM,yahoo,IWM,罗素2000 ETF,
+SMH,yahoo,SMH,VanEck半导体ETF,
+SOXX,yahoo,SOXX,iShares半导体ETF,
+AAPL,yahoo,AAPL,苹果,
+MSFT,yahoo,MSFT,微软,
+GOOGL,yahoo,GOOGL,Alphabet A,
+AMZN,yahoo,AMZN,亚马逊,
+META,yahoo,META,Meta,
+TSLA,yahoo,TSLA,特斯拉,
+NVDA,yahoo,NVDA,英伟达,
+AMD,yahoo,AMD,AMD,
+INTC,yahoo,INTC,英特尔,
+MU,yahoo,MU,美光科技,
+AVGO,yahoo,AVGO,博通,
+WDC,yahoo,WDC,西部数据,
+TSM,yahoo,TSM,台积电ADR,
+ASML,yahoo,ASML,阿斯麦ADR,
+ARM,yahoo,ARM,Arm Holdings,
+BRK.B,yahoo,BRK-B,伯克希尔B股,Yahoo使用BRK-B
+PSX,yahoo,PSX,Phillips 66,
+XOM,yahoo,XOM,埃克森美孚,
+NIKKEI,yahoo,^N225,日经225指数,
+N225,yahoo,^N225,日经225指数,
+TOPIX,yahoo,^TOPX,东证指数,
+KOSPI,yahoo,^KS11,韩国综合股价指数,
+KOSDAQ,yahoo,^KQ11,韩国KOSDAQ指数,
+SKHYNIX,yahoo,000660.KS,SK海力士,韩国 SK hynix 普通股；Yahoo Finance 使用 000660.KS
+SAMSUNG,yahoo,005930.KS,三星电子,韩国 Samsung Electronics 普通股
+SAMSUNGSDI,yahoo,006400.KS,三星SDI,
+LGES,yahoo,373220.KS,LG新能源,
+LGCHEM,yahoo,051910.KS,LG化学,
+HYUNDAI,yahoo,005380.KS,现代汽车,
+KIA,yahoo,000270.KS,起亚,
+NAVER,yahoo,035420.KS,NAVER,
+KAKAO,yahoo,035720.KS,Kakao,
+POSCO,yahoo,005490.KS,POSCO Holdings,
+HSI,yahoo,^HSI,恒生指数,
+HSCEI,yahoo,^HSCE,恒生中国企业指数,
+HSTECH,yahoo,3033.HK,恒生科技指数ETF,Yahoo指数代码不稳定时用南方恒生科技ETF近似
+TENCENT,yahoo,0700.HK,腾讯控股,
+BABA_HK,yahoo,9988.HK,阿里巴巴港股,
+MEITUAN,yahoo,3690.HK,美团,
+XIAOMI,yahoo,1810.HK,小米集团,
+BYD_HK,yahoo,1211.HK,比亚迪股份港股,
+HKEX,yahoo,0388.HK,香港交易所,
+AIA,yahoo,1299.HK,友邦保险,
+SMIC_HK,yahoo,0981.HK,中芯国际港股,
+JD_HK,yahoo,9618.HK,京东集团港股,
+KUAISHOU,yahoo,1024.HK,快手,
+LI_HK,yahoo,2015.HK,理想汽车港股,
+XPENG_HK,yahoo,9868.HK,小鹏汽车港股,
+NIO_HK,yahoo,9866.HK,蔚来港股,
+CHINAMOBILE_HK,yahoo,0941.HK,中国移动港股,
+CNOOC,yahoo,0883.HK,中国海洋石油,
+PETROCHINA_HK,yahoo,0857.HK,中国石油港股,
+ICBC_HK,yahoo,1398.HK,工商银行港股,
+CSI300,yahoo,000300.SS,沪深300指数,
+SSE,yahoo,000001.SS,上证指数,
+SH000001,yahoo,000001.SS,上证指数,
+SZSE,yahoo,399001.SZ,深证成指,
+CHINEXT,yahoo,399006.SZ,创业板指,
+STAR50,yahoo,000688.SS,科创50指数,
+CSI500,yahoo,000905.SS,中证500指数,
+CSI1000,yahoo,000852.SS,中证1000指数,
+A50,yahoo,000016.SS,上证50指数,作为A50/大盘蓝筹近似
+CSI300ETF,yahoo,510300.SS,沪深300ETF,
+SSE50ETF,yahoo,510050.SS,上证50ETF,
+STAR50ETF,yahoo,588000.SS,科创50ETF,
+CHINEXTETF,yahoo,159915.SZ,创业板ETF,
+DIVIDENDETF,yahoo,510880.SS,红利ETF,
+BANK_A,yahoo,512800.SS,银行ETF,华宝中证银行ETF；用于A股银行股/银行板块代理
+COAL_A,yahoo,515220.SS,煤炭ETF,国泰中证煤炭ETF；煤炭/煤化工粗略代理
+TECH_A,yahoo,515000.SS,科技ETF,华宝中证科技龙头ETF；用于A股科技股粗略代理
+CHIP_A,yahoo,512480.SS,半导体ETF,国联安中证全指半导体ETF；用于A股芯片/半导体代理
+ROBOT_A,yahoo,562500.SS,机器人ETF,华夏中证机器人ETF；用于机器人/具身智能配件相关企业代理
+REAL_ESTATE_A,yahoo,512200.SS,房地产ETF,南方中证全指房地产ETF；用于A股房地产板块代理
+NONFERROUS_A,yahoo,512400.SS,有色金属ETF,南方中证申万有色金属ETF；用于有色金属板块代理
+US_TECH,yahoo,XLK,美国科技股ETF,Technology Select Sector SPDR Fund；用于美股科技股代理
+US_DIVIDEND,yahoo,SCHD,美国高股息ETF,Schwab U.S. Dividend Equity ETF；用于美股高股息资产代理
+MAOTAI,yahoo,600519.SS,贵州茅台,
+CATL,yahoo,300750.SZ,宁德时代,
+BYD_A,yahoo,002594.SZ,比亚迪A股,
+PINGAN,yahoo,601318.SS,中国平安,
+CMB,yahoo,600036.SS,招商银行,
+WULIANGYE,yahoo,000858.SZ,五粮液,
+LONGI,yahoo,601012.SS,隆基绿能,
+EASTMONEY,yahoo,300059.SZ,东方财富,
+SERES,yahoo,601127.SS,赛力斯,
+ZTE_A,yahoo,000063.SZ,中兴通讯A股,
+SMIC_A,yahoo,688981.SS,中芯国际A股,
+FOXCONNIND,yahoo,601138.SS,工业富联,
+IFLYTEK,yahoo,002230.SZ,科大讯飞,
+LUXSHARE,yahoo,002475.SZ,立讯精密,
+NAURA,yahoo,002371.SZ,北方华创,
+HIKVISION,yahoo,002415.SZ,海康威视,
+GUANGXIEMEDIA,yahoo,300251.SZ,光线传媒,《飞驰人生3》等影视内容相关上市公司之一
+HENGDIANFILM,yahoo,603103.SS,横店影视,《飞驰人生3》等影视内容相关上市公司之一
