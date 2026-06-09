@@ -1,266 +1,248 @@
 # Finance Opinion Backtester
 
-一个用来评估“财经观点是否值得相信”的本地工具。
+Finance Opinion Backtester 是一个本地化的财经观点回测工具。它可以采集公开发言，调用大模型把文本整理成结构化市场判断，下载相关行情数据，并生成带 K 线图、原文链接、判断明细和准确率统计的 HTML 报告。
 
-它会收集某个人的公开发言，调用 DeepSeek 把文本整理成可回测的市场判断，下载相关行情数据，最后生成带 K 线、观点节点、原文链接和准确率统计的 HTML 报告。
+这个项目适合用于研究一个公开发言源在股票、指数、黄金、原油、外汇、债券、加密货币等市场上的判断表现。它只做文本结构化、行情对照和回测展示，不构成投资建议。
 
-这个项目最初用于分析知乎投资博主，现在已经扩展为通用发言源工具：知乎、RSS/Atom、单网页都可以接入。典型用途包括：
+## 功能概览
 
-- 分析知乎财经博主，例如“梦中的桃花源”。
-- 分析影响市场的人物，例如特朗普、央行官员、公司 CEO。
-- 对比发言时间点与股票、黄金、原油、指数等行情变化。
-- 把每个分析对象的数据独立归档，便于长期 benchmark。
-
-## 当前能力
-
-- 桌面 GUI：输入主页/RSS/网页、DeepSeek API Key、Cookie 后一键生成报告。
-- 多信息源：支持知乎、RSS/Atom、普通网页；多个源可以同时勾选。
-- 人物类型：
-  - `影响者`：适合特朗普、鲍威尔、马斯克、CEO、监管者。会更积极识别政策、战争、人物、行业外溢影响。
-  - `跟随者`：适合财经博主、分析师、普通评论者。优先抽取明确市场判断，同时展示强相关标的的 neutral 观察点。
-- DeepSeek 抽取：把长文本压缩成 `asset / direction / horizon_days / summary` 等结构化字段。
-- 二次标的映射：AI 先提取原名，再把“银行股”“美股科技股”“马斯克”“伊朗战争”等映射到可交易标的或 ETF。
-- 行情下载：默认使用 Yahoo Finance Chart 接口，支持美股、A 股、港股、韩股、日经、黄金、原油、美元、加密货币等。
-- 可视化报告：
-  - K 线图可滚轮缩放、拖动平移、选择时间范围。
-  - 图上显示观点节点，点击可打开原文。
-  - 同一天多条发言会聚合成日标记，点击跳到当天明细。
-  - neutral 只展示，不计入命中率。
-- 独立归档：每个 profile 都有自己的原文、AI 缓存、行情、CSV 和 HTML 报告。
+- 桌面 GUI：输入信息源、API Key 和必要认证信息后，一键完成采集、AI 分析、行情下载和 HTML 报告生成。
+- 多信息源：支持知乎主页、RSS/Atom、单网页和外部 CSV 导入。
+- 独立归档：每个分析对象使用一个 `profile`，原文、AI 缓存、行情、CSV 和 HTML 报告互不混淆。
+- AI 抽取：调用 DeepSeek 或其他 OpenAI 兼容接口，把长文本整理为 `asset / direction / horizon_days / summary` 等字段。
+- 标的映射：先保留 AI 抽取出的原始标的名，再尝试映射到可下载行情的股票、ETF、指数或商品代码。
+- 行情下载：默认使用 Yahoo Finance Chart 接口，并通过 `data/asset_map.csv` 管理标的映射。
+- 可视化回测：HTML 报告包含可缩放、可拖动的 K 线图；图上按日期聚合同一天的观点，并可跳转到原文和当日明细。
+- 中性观点处理：`neutral` 观点只展示，不计入命中率，避免把背景描述强行当作预测。
 
 ## 快速开始
 
-Windows 下直接运行：
+### 方式一：运行 GUI
 
-```powershell
-D:\AI_Agents\finance\finance_opinion_backtester\FinanceOpinionBacktester.exe
+如果你使用打包版本，直接运行发布包里的：
+
+```text
+FinanceOpinionBacktester.exe
 ```
 
-如果从源码启动：
+如果你从源码启动：
 
 ```powershell
-cd D:\AI_Agents\finance\finance_opinion_backtester
 .\scripts\run_gui.cmd
 ```
 
-GUI 里主要填写：
+GUI 里通常需要填写：
 
-- `博主归档名`：用于文件夹名，例如 `trump`、`meng`。
-- `报告显示名`：报告标题里显示的名字，例如 `特朗普`。
-- `人物类型`：
-  - 特朗普这类选 `影响者`。
-  - 知乎财经博主选 `跟随者`。
-- `信息源`：可勾选知乎、RSS/Atom、网页。
+- `归档名`：用于生成文件夹名，例如 `example_profile`。
+- `报告显示名`：HTML 报告标题中显示的名称。
+- `对象类型`：选择“影响者”或“跟随者”。
+- `信息源`：可多选知乎、RSS/Atom、网页。
 - `DeepSeek API Key`：用于 AI 抽取。
-- `分析方式`：
-  - `覆盖重来`：重新调用 AI，覆盖旧缓存，适合改了 prompt 后重跑。
-  - `补充跳过已有`：只分析新增内容，省钱。
+- `认证信息`：只有对应信息源需要时才填写，例如知乎 Cookie。
+- `分析方式`：选择覆盖重来，或只补充新增内容。
 
-## 示例：分析特朗普
+### 方式二：命令行运行
 
-推荐配置：
-
-- 博主归档名：`trump`
-- 报告显示名：`特朗普`
-- 人物类型：`影响者`
-- 信息源：勾选 `RSS/Atom`
-- RSS/Atom 地址：
-
-```text
-https://www.trumpstruth.org/feed
-```
-
-最大采集条数可以填 `200` 或更多。
-
-说明：Trump's Truth 默认 RSS 只返回最近一批内容。程序对 `trumpstruth.org/feed` 做了补抓：如果默认 feed 不够，会自动按月份请求带 `start_date/end_date` 的 feed，尽量补足你填写的条数。
-
-影响者模式下，DeepSeek 会把政策和事件外溢映射出来。例如：
-
-- 伊朗/中东战争/霍尔木兹 -> `XAUUSD` 黄金、`CL` 原油、`SPY` 美股大盘。
-- 马斯克/Elon Musk/Tesla -> `TSLA`。
-- 美联储/鲍威尔/降息 -> `US10Y`、`TLT`、`SPY`、`DXY`。
-
-如果只是强相关但没有明确方向，会生成 `neutral` 观察点，只用于展示和拉行情，不计入准确率。
-
-## 示例：分析知乎财经博主
-
-推荐配置：
-
-- 博主归档名：`meng`
-- 报告显示名：`梦中的桃花源`
-- 人物类型：`跟随者`
-- 信息源：勾选 `知乎`
-- 知乎主页：填对方主页 URL
-- Cookie：如果知乎 401/403，就把浏览器 Request Headers 里的 Cookie 长字符串填入 Cookie 内容框，或保存为 `work\zhihu_cookie.txt`
-
-注意：
-
-- 付费专栏露出的片段默认会跳过，避免 AI 用不完整内容误判。
-- 跟随者模式不会把所有背景信息强行当预测，但会把强相关标的作为 neutral 观察点补充展示。
-
-## 输出目录
-
-每个分析对象会按 profile 独立存储：
-
-```text
-work/profiles/<profile>/zhihu_posts/text/        # 已采集文本，知乎/RSS/网页都会转成 Markdown
-work/profiles/<profile>/ai_cache/                # AI 缓存
-data/profiles/<profile>/prices_market.csv        # 行情数据
-outputs/profiles/<profile>/ai_analysis.csv       # 给人看的 AI 归纳表
-outputs/profiles/<profile>/statements_ai.csv     # 可回测判断表
-outputs/profiles/<profile>/backtest_results.csv  # 每条判断的回测结果
-outputs/profiles/<profile>/accuracy_by_asset.csv # 分标的准确率
-outputs/profiles/<profile>/visual_backtest_report.html
-```
-
-GUI 里点“查看归档路径”可以直接看到当前 profile 的所有路径。
-
-## HTML 报告怎么看
-
-报告包含：
-
-- 总体准确率、已回测数量、未到期数量、平均信号收益。
-- 分标的准确率表。
-- 每个标的的 K 线图。
-- 观点节点：
-  - 看涨/看跌会进入准确率统计。
-  - neutral 只展示，不计入准确率。
-  - 单条观点点可以打开原文链接。
-  - 同一天多条发言会聚合成日标记，点击跳到当天列表。
-- 每天一组明细：当天整体总结 + 按发布时间逐条列出。
-
-判断命中规则：
-
-- `bullish`：观察期收益大于默认容忍区间，算命中。
-- `bearish`：观察期收益小于负容忍区间，算命中。
-- `neutral`：只展示，不计入准确率。
-
-默认容忍区间是 `±1%`。
-
-## 行情来源
-
-默认行情源是 Yahoo Finance Chart 接口。
-
-常见映射在 `data/asset_map.csv`：
-
-| 代码 | Yahoo symbol | 含义 |
-| --- | --- | --- |
-| `SPY` | `SPY` | 标普500 ETF，美股大盘代理 |
-| `QQQ` | `QQQ` | 纳斯达克100 ETF |
-| `XAUUSD` | `GC=F` | COMEX 黄金期货，近似黄金 |
-| `CL` | `CL=F` | WTI 原油期货 |
-| `DXY` | `DX-Y.NYB` | 美元指数 |
-| `US10Y` | `^TNX` | 美国10年期国债收益率 |
-| `TLT` | `TLT` | 美国长期国债 ETF |
-| `XLE` | `XLE` | 美国能源股 ETF |
-| `XLI` | `XLI` | 美国工业股 ETF |
-| `XLF` | `XLF` | 美国金融股 ETF |
-| `CSI300` | `000300.SS` | 沪深300 |
-| `SSE` | `000001.SS` | 上证指数 |
-| `HSI` | `^HSI` | 恒生指数 |
-| `NIKKEI` | `^N225` | 日经225 |
-| `KOSPI` | `^KS11` | 韩国综合指数 |
-| `SKHYNIX` | `000660.KS` | SK 海力士 |
-| `SAMSUNG` | `005930.KS` | 三星电子 |
-
-如果 `price_errors.csv` 提示缺少映射，就在 `data/asset_map.csv` 里补一行。
-
-## 命令行用法
-
-一般推荐用 GUI。命令行适合自动化或给 AI agent 接手。
-
-查看 profile 路径：
+命令行适合自动化流程，或者交给另一个 AI agent 接手。
 
 ```powershell
 $env:PYTHONPATH="src"
-python -m market_belief_backtester.cli profile-paths --profile trump
 ```
 
-采集知乎：
+查看某个 profile 的归档路径：
+
+```powershell
+python -m market_belief_backtester.cli profile-paths --profile example_profile
+```
+
+## 标准流程
+
+### 1. 采集公开发言
+
+采集知乎主页：
 
 ```powershell
 python -m market_belief_backtester.cli zhihu-fetch `
-  --profile meng `
-  --user "https://www.zhihu.com/people/meng-zhong-de-tao-hua-yuan" `
+  --profile example_profile `
+  --user "https://www.zhihu.com/people/example-token" `
   --cookie-file work/zhihu_cookie.txt `
   --max-pages 10
 ```
 
-采集 RSS：
+采集 RSS/Atom：
 
 ```powershell
 python -m market_belief_backtester.cli rss-fetch `
-  --profile trump `
-  --feed-url "https://www.trumpstruth.org/feed" `
-  --author "特朗普" `
+  --profile example_profile `
+  --feed-url "https://example.com/feed.xml" `
+  --author "示例作者" `
   --max-items 200
 ```
 
-采集单网页：
+采集单个网页：
 
 ```powershell
 python -m market_belief_backtester.cli web-fetch `
-  --profile example `
-  --url "https://example.com/speech.html" `
-  --author "某人"
+  --profile example_profile `
+  --url "https://example.com/article.html" `
+  --author "示例作者"
 ```
 
-AI 抽取：
+导入外部发言 CSV：
 
 ```powershell
-$env:DEEPSEEK_API_KEY="你的 DeepSeek API Key"
+python -m market_belief_backtester.cli statement-csv-import `
+  --profile example_profile `
+  --csv data/external_statements.csv `
+  --author "示例作者"
+```
+
+外部 CSV 建议包含这些字段：`title, author, published_at, url, text`。
+
+### 2. 调用 AI 抽取市场判断
+
+```powershell
+$env:DEEPSEEK_API_KEY="your_api_key"
+
 python -m market_belief_backtester.cli extract-judgments `
-  --profile trump `
+  --profile example_profile `
   --prompt-file prompts/deepseek_judgment_extraction.md
 ```
 
-下载行情：
+第一次调试时，可以先限制数量：
+
+```powershell
+python -m market_belief_backtester.cli extract-judgments `
+  --profile example_profile `
+  --limit 5 `
+  --prompt-file prompts/deepseek_judgment_extraction.md
+```
+
+如果修改了提示词或想重新分析，加入：
+
+```powershell
+--force
+```
+
+### 3. 下载相关行情
 
 ```powershell
 python -m market_belief_backtester.cli fetch-prices `
-  --profile trump `
+  --profile example_profile `
   --asset-map data/asset_map.csv
 ```
 
-生成 HTML 报告：
+如果某些标的缺少映射，程序会把错误写到：
 
-```powershell
-python -m market_belief_backtester.cli visual-report --profile trump
+```text
+outputs/profiles/<profile>/price_errors.csv
 ```
 
-## 给另一个 AI 接手
+你可以在 `data/asset_map.csv` 中补充映射后重新下载。
 
-可以把这些文件交给另一个 AI：
+### 4. 生成 HTML 回测报告
 
-- `docs/AI_HANDOFF.md`
-- `docs/FINANCE_AGENT_PACKAGE.md`
-- `prompts/deepseek_judgment_extraction.md`
-- `data/asset_map.csv`
-- `src/market_belief_backtester/`
+```powershell
+python -m market_belief_backtester.cli visual-report --profile example_profile
+```
+
+如果 AI 分析和行情已经完成，只是 HTML 生成失败或想重做报告，可以直接重新执行这一步，不需要重新调用 AI。
+
+## 输出结构
+
+每个 profile 会独立保存数据：
+
+```text
+work/profiles/<profile>/zhihu_posts/text/        # 采集到的 Markdown 文本
+work/profiles/<profile>/source_posts/text/       # RSS、网页、CSV 导入文本
+work/profiles/<profile>/ai_cache/                # AI 调用缓存
+data/profiles/<profile>/prices_market.csv        # 行情数据
+outputs/profiles/<profile>/ai_analysis.csv       # 给人阅读的 AI 归纳表
+outputs/profiles/<profile>/judgments.jsonl       # AI 原始结构化结果
+outputs/profiles/<profile>/statements_ai.csv     # 可回测判断表
+outputs/profiles/<profile>/asset_resolutions.csv # 标的映射审计
+outputs/profiles/<profile>/backtest_results.csv  # 逐条回测结果
+outputs/profiles/<profile>/accuracy_by_asset.csv # 分标的准确率
+outputs/profiles/<profile>/visual_backtest_report.html
+```
+
+## HTML 报告说明
+
+报告会展示：
+
+- 总体准确率、已回测数量、未到期数量和平均信号收益。
+- 每个标的的准确率表。
+- 每个标的的 K 线图。
+- 同一天的多条判断会合并成一个日标记：
+  - 看涨多于看跌：总体看涨。
+  - 看跌多于看涨：总体看跌。
+  - 看涨和看跌数量相同：多空混合。
+  - 只有中性：中性观察。
+- 点击日标记可以跳到当天明细。
+- 明细中保留 DeepSeek 提取的判断文字、原文链接、行情源链接和回测结果。
+
+命中率规则：
+
+- `bullish`：观察期收益大于容忍区间，算命中。
+- `bearish`：观察期收益小于负容忍区间，算命中。
+- `neutral`：只展示，不计入命中率。
+
+默认容忍区间是 `±1%`。
+
+## 信息源说明
+
+### 知乎
+
+知乎没有稳定公开的研究 API。程序只访问你自己账号可以正常访问的内容，不绕过登录、验证码、付费墙或平台限制。
+
+如果遇到 401/403，需要在浏览器登录后复制 Request Headers 里的完整 Cookie，并通过 GUI 或 `--cookie-file` 传入。Cookie 等同于登录凭证，不要提交到 GitHub，也不要分享给他人。
+
+付费专栏露出的不完整片段默认会跳过，避免用残缺文本污染 AI 判断。
+
+### RSS/Atom
+
+RSS/Atom 适合采集新闻站、博客、公告、公开发言流等内容。不同站点返回条数可能有限，具体取决于 feed 本身。
+
+### 网页
+
+单网页采集适合临时导入公开文章、公告、演讲稿或访谈页面。网页解析不保证适配所有站点，必要时可以把内容整理成 CSV 后导入。
+
+### CSV
+
+CSV 导入适合接入其他平台或自定义采集器。只要能提供发布时间、原文链接和文本，就可以进入同一套 AI 分析和回测流程。
+
+## 标的映射
+
+常见标的映射在：
+
+```text
+data/asset_map.csv
+```
+
+这个文件负责把 AI 抽取出的资产名映射到行情源代码，例如股票代码、ETF、指数、商品期货、汇率或加密货币代码。
+
+如果 AI 提取出宽泛概念，例如某个行业、区域市场、宏观事件或人物相关资产，程序会尽量映射到代表性指数、ETF 或具体可交易标的。映射结果会写入审计表，方便人工复核。
+
+## 给 AI Agent 接手
+
+可以把这些文件作为 agent 上下文：
+
+```text
+docs/AI_HANDOFF.md
+docs/FINANCE_AGENT_PACKAGE.md
+prompts/deepseek_judgment_extraction.md
+data/asset_map.csv
+src/market_belief_backtester/
+```
 
 核心流程是：
 
-1. 把信息源采集成 Markdown。
-2. 调 DeepSeek 抽取结构化判断。
-3. 对 UNKNOWN 标的做二次映射。
-4. 根据 `asset_map.csv` 下载行情。
+1. 把信息源采集成 Markdown 或 CSV。
+2. 调用 AI 抽取结构化判断。
+3. 对无法识别或宽泛标的做二次映射。
+4. 下载行情数据。
 5. 生成回测 CSV 和 HTML 报告。
-
-## 安全与隐私
-
-不要提交以下内容：
-
-- `work/`
-- `outputs/`
-- `data/profiles/`
-- Cookie 文件
-- API key
-- 本地 exe
-- AI 缓存
-
-`.gitignore` 已经默认忽略这些内容。
-
-Cookie 相当于你的登录凭证，不要发给别人，也不要上传到 GitHub。
+6. 保留原文链接、行情链接和映射审计，方便 benchmark。
 
 ## 测试
 
@@ -269,18 +251,20 @@ $env:PYTHONPATH="src"
 python -m unittest discover -s tests
 ```
 
-当前测试覆盖：
+## 隐私与安全
 
-- Zhihu Cookie 解析与付费片段识别
-- RSS/Atom 解析
-- Trump’s Truth RSS 日期补抓辅助逻辑
-- DeepSeek 结果解析
-- 标的行情映射
-- neutral 不计入准确率
-- Yahoo Finance 原始链接生成
+不要提交以下内容：
+
+- `work/`
+- `outputs/`
+- `data/profiles/`
+- Cookie 文件
+- API Key
+- AI 缓存
+- 本地打包产物
+
+`.gitignore` 已默认忽略这些内容。
 
 ## 免责声明
 
-这个工具只做文本结构化、行情对照和回测展示，不构成投资建议。
-
-AI 抽取可能误判，行情源也可能有缺失或延迟。最终结论应以原文、时间戳、行情数据和人工复核为准。
+本工具用于研究公开文本、行情数据和历史回测结果之间的关系。AI 抽取可能误判，行情源也可能存在缺失、延迟或映射偏差。报告结论应以原文、时间戳、行情数据和人工复核为准，不应直接作为投资依据。
