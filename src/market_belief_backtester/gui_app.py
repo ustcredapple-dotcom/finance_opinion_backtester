@@ -150,6 +150,7 @@ class FinanceBacktesterApp(tk.Tk):
         ttk.Button(buttons, text="1. 只采集", command=self._start_fetch_only).pack(side="left")
         ttk.Button(buttons, text="2. 全流程生成报告", command=self._start_full_pipeline).pack(side="left", padx=(8, 0))
         ttk.Button(buttons, text="3. 从已有文本生成报告", command=self._start_existing_text_pipeline).pack(side="left", padx=(8, 0))
+        ttk.Button(buttons, text="4. 从AI结果生成HTML", command=self._start_existing_ai_report).pack(side="left", padx=(8, 0))
         ttk.Button(buttons, text="打开报告", command=self._open_report).pack(side="left", padx=(8, 0))
         ttk.Button(buttons, text="查看归档路径", command=self._show_paths).pack(side="left", padx=(8, 0))
 
@@ -189,6 +190,9 @@ class FinanceBacktesterApp(tk.Tk):
 
     def _start_existing_text_pipeline(self) -> None:
         self._start_worker(self._run_existing_text_pipeline)
+
+    def _start_existing_ai_report(self) -> None:
+        self._start_worker(self._run_existing_ai_report)
 
     def _start_worker(self, target) -> None:
         if self.worker and self.worker.is_alive():
@@ -234,6 +238,34 @@ class FinanceBacktesterApp(tk.Tk):
             self._log(f"最终 HTML：{context['paths'].visual_report}")
         except Exception as exc:
             self._handle_error(exc, stage="从已有文本生成报告")
+
+    def _run_existing_ai_report(self) -> None:
+        try:
+            context = self._report_context()
+            paths = context["paths"]
+            if not paths.statements.exists():
+                raise ValueError(f"没有找到 AI 判断 CSV：{paths.statements}。请先完成 DeepSeek 分析。")
+            self._log(f"跳过采集和 DeepSeek，使用已有 AI 判断：{paths.statements}")
+            if not paths.prices.exists() or paths.prices.stat().st_size == 0:
+                self._log("没有找到行情 CSV，先根据已有 AI 判断下载行情。")
+                self._fetch_prices(context)
+            else:
+                self._log(f"使用已有行情 CSV：{paths.prices}")
+            self._generate_report(context)
+            self._log("已有 AI 结果生成 HTML 完成。")
+            self._log(f"最终 HTML：{paths.visual_report}")
+        except Exception as exc:
+            self._handle_error(exc, stage="从AI结果生成HTML")
+
+    def _report_context(self) -> dict:
+        profile = normalize_profile(self.profile_var.get())
+        paths = profile_paths(profile)
+        display_name = self.display_name_var.get().strip() or profile
+        return {
+            "profile": profile,
+            "display_name": display_name,
+            "paths": paths,
+        }
 
     def _context(self, require_api_key: bool = True) -> dict:
         profile = normalize_profile(self.profile_var.get())

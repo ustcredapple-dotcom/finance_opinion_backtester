@@ -529,7 +529,7 @@ def _render_interactive_chart(asset: str, series: PriceSeries, statements: list[
             for bar in bars
         ],
         "statements": [_statement_chart_payload(item) for item in statements],
-        "dailyGroups": _daily_group_payload(summary.asset, statements),
+        "dailyGroups": _daily_group_payload(asset, statements),
     }
     return f"""
       <div class="chart-wrap" data-chart-id="{html.escape(chart_id)}">
