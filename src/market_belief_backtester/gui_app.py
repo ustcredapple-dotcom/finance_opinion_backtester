@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 from .ai_extract import DEFAULT_DEEPSEEK_BASE_URL, DEFAULT_DEEPSEEK_MODEL, DeepSeekExtractor, extract_posts_to_files, load_prompt
 from .market_data import fetch_prices_for_statements, read_statement_price_needs
 from .profiles import normalize_profile, profile_paths
-from .sources import fetch_rss_items, fetch_web_page
+from .sources import fetch_futu_profile, fetch_rss_items, fetch_web_page
 from .visual_report import generate_visual_report
 from .zhihu import ZhihuClient, clean_paid_posts, describe_cookie, fetch_user_posts, normalize_cookie_text
 
@@ -36,17 +36,20 @@ class FinanceBacktesterApp(tk.Tk):
         self.status_var = tk.StringVar(value="空闲")
         self.progress_var = tk.DoubleVar(value=0)
 
-        self.profile_var = tk.StringVar(value="meng")
-        self.display_name_var = tk.StringVar(value="梦中的桃花源")
+        self.profile_var = tk.StringVar(value="example_profile")
+        self.display_name_var = tk.StringVar(value="示例作者")
         self.persona_type_var = tk.StringVar(value="跟随者")
-        self.zhihu_url_var = tk.StringVar(value="https://www.zhihu.com/people/meng-zhong-de-tao-hua-yuan")
+        self.zhihu_url_var = tk.StringVar(value="")
         self.zhihu_source_var = tk.BooleanVar(value=True)
         self.rss_source_var = tk.BooleanVar(value=False)
         self.web_source_var = tk.BooleanVar(value=False)
-        self.rss_url_var = tk.StringVar(value="https://www.trumpstruth.org/feed")
+        self.futu_source_var = tk.BooleanVar(value=False)
+        self.rss_url_var = tk.StringVar(value="")
         self.web_url_var = tk.StringVar(value="")
+        self.futu_url_var = tk.StringVar(value="")
         self.rss_auth_var = tk.StringVar(value="")
         self.web_auth_var = tk.StringVar(value="")
+        self.futu_auth_var = tk.StringVar(value="")
         self.cookie_file_var = tk.StringVar(value=str(DEFAULT_COOKIE_FILE))
         self.api_key_var = tk.StringVar(value=os.environ.get("DEEPSEEK_API_KEY", ""))
         self.model_var = tk.StringVar(value=os.environ.get("DEEPSEEK_MODEL", DEFAULT_DEEPSEEK_MODEL))
@@ -87,6 +90,7 @@ class FinanceBacktesterApp(tk.Tk):
         ttk.Checkbutton(source_checks, text="知乎", variable=self.zhihu_source_var).pack(side="left")
         ttk.Checkbutton(source_checks, text="RSS/Atom", variable=self.rss_source_var).pack(side="left", padx=(14, 0))
         ttk.Checkbutton(source_checks, text="网页", variable=self.web_source_var).pack(side="left", padx=(14, 0))
+        ttk.Checkbutton(source_checks, text="富途牛牛", variable=self.futu_source_var).pack(side="left", padx=(14, 0))
 
         ttk.Label(form, text="知乎主页").grid(row=2, column=0, sticky="w", padx=(0, 8), pady=4)
         ttk.Entry(form, textvariable=self.zhihu_url_var).grid(row=2, column=1, columnspan=2, sticky="ew", pady=4)
@@ -107,7 +111,10 @@ class FinanceBacktesterApp(tk.Tk):
         ttk.Label(form, text="网页地址").grid(row=6, column=0, sticky="w", padx=(0, 8), pady=4)
         ttk.Entry(form, textvariable=self.web_url_var).grid(row=6, column=1, columnspan=2, sticky="ew", pady=4)
         ttk.Entry(form, textvariable=self.web_auth_var).grid(row=6, column=3, sticky="ew", padx=(8, 0), pady=4)
-        ttk.Label(form, text="右侧验证头可选，如 Authorization: Bearer ...").grid(row=7, column=1, columnspan=3, sticky="w", pady=(0, 2))
+        ttk.Label(form, text="富途 profile").grid(row=7, column=0, sticky="w", padx=(0, 8), pady=4)
+        ttk.Entry(form, textvariable=self.futu_url_var).grid(row=7, column=1, columnspan=2, sticky="ew", pady=4)
+        ttk.Entry(form, textvariable=self.futu_auth_var).grid(row=7, column=3, sticky="ew", padx=(8, 0), pady=4)
+        ttk.Label(form, text="右侧验证头可选，如 Cookie: ... 或 Authorization: Bearer ...").grid(row=8, column=1, columnspan=3, sticky="w", pady=(0, 2))
 
         secret_frame = ttk.LabelFrame(root, text="敏感信息", padding=12)
         secret_frame.pack(fill="x", pady=(10, 0))
@@ -178,7 +185,14 @@ class FinanceBacktesterApp(tk.Tk):
 
     def _fill_profile_from_url(self) -> None:
         try:
-            self.profile_var.set(normalize_profile(self.zhihu_url_var.get()))
+            url = self.zhihu_url_var.get().strip()
+            if self.futu_source_var.get() and self.futu_url_var.get().strip():
+                url = self.futu_url_var.get().strip()
+            elif self.web_source_var.get() and self.web_url_var.get().strip():
+                url = self.web_url_var.get().strip()
+            elif self.rss_source_var.get() and self.rss_url_var.get().strip() and not url:
+                url = self.rss_url_var.get().strip()
+            self.profile_var.set(normalize_profile(url))
         except Exception as exc:
             messagebox.showerror(APP_TITLE, str(exc))
 
@@ -278,12 +292,15 @@ class FinanceBacktesterApp(tk.Tk):
         zhihu_url = self.zhihu_url_var.get().strip()
         rss_url = self.rss_url_var.get().strip()
         web_url = self.web_url_var.get().strip()
+        futu_url = self.futu_url_var.get().strip()
         if "zhihu" in selected_sources and not zhihu_url:
             raise ValueError("已勾选知乎，请先输入知乎主页链接")
         if "rss" in selected_sources and not rss_url:
             raise ValueError("已勾选 RSS/Atom，请先输入订阅源地址")
         if "web" in selected_sources and not web_url:
             raise ValueError("已勾选网页，请先输入网页地址")
+        if "futu" in selected_sources and not futu_url:
+            raise ValueError("已勾选富途牛牛，请先输入富途 profile 链接")
 
         paths.zhihu_posts.mkdir(parents=True, exist_ok=True)
         config = {
@@ -292,6 +309,7 @@ class FinanceBacktesterApp(tk.Tk):
             "zhihu_url": zhihu_url,
             "rss_url": rss_url,
             "web_url": web_url,
+            "futu_url": futu_url,
             "selected_sources": selected_sources,
             "persona_type": self.persona_type_var.get().strip() or "跟随者",
             "max_items": int(self.max_items_var.get()),
@@ -309,8 +327,10 @@ class FinanceBacktesterApp(tk.Tk):
             "zhihu_url": zhihu_url,
             "rss_url": rss_url,
             "web_url": web_url,
+            "futu_url": futu_url,
             "rss_auth_header": self.rss_auth_var.get().strip(),
             "web_auth_header": self.web_auth_var.get().strip(),
+            "futu_auth_header": self.futu_auth_var.get().strip(),
             "selected_sources": selected_sources,
             "persona_type": config["persona_type"],
             "api_key": api_key,
@@ -332,6 +352,8 @@ class FinanceBacktesterApp(tk.Tk):
             sources.append("rss")
         if self.web_source_var.get():
             sources.append("web")
+        if self.futu_source_var.get():
+            sources.append("futu")
         if not sources:
             raise ValueError("请至少勾选一个信息源")
         return sources
@@ -362,6 +384,8 @@ class FinanceBacktesterApp(tk.Tk):
                 self._fetch_rss(context)
             elif source == "web":
                 self._fetch_web(context)
+            elif source == "futu":
+                self._fetch_futu(context)
 
     def _fetch_zhihu(self, context: dict) -> None:
         paths = context["paths"]
@@ -427,6 +451,19 @@ class FinanceBacktesterApp(tk.Tk):
         )
         self._log(f"已保存 {len(items)} 条网页发言。")
         self._progress_done("网页采集完成")
+
+    def _fetch_futu(self, context: dict) -> None:
+        paths = context["paths"]
+        self._log(f"开始采集富途牛牛：{context['futu_url']}")
+        self._progress_start("富途牛牛正在采集", 1)
+        items = fetch_futu_profile(
+            profile_url=context["futu_url"],
+            out_dir=paths.zhihu_posts,
+            author=context["display_name"],
+            auth_header=context["futu_auth_header"],
+        )
+        self._log(f"已保存 {len(items)} 条富途牛牛 profile 内容。")
+        self._progress_done("富途牛牛采集完成")
 
     def _extract_judgments(self, context: dict) -> None:
         paths = context["paths"]

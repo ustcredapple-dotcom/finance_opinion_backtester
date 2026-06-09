@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from datetime import datetime
 from unittest import TestCase
@@ -55,7 +55,7 @@ class BacktestTests(TestCase):
 def _statement(asset: str, direction: Direction, horizon_days: int) -> Statement:
     return Statement(
         id=f"{asset}-{direction.value}",
-        author="环中星鉴",
+        author="Example Author",
         published_at=datetime.fromisoformat("2024-01-01T10:00:00+08:00"),
         source_url="https://example.com",
         text="sample",
@@ -64,3 +64,4 @@ def _statement(asset: str, direction: Direction, horizon_days: int) -> Statement
         horizon_days=horizon_days,
         confidence=None,
     )
+

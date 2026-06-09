@@ -121,6 +121,39 @@ def fetch_web_page(
     return save_source_statements([statement], out_dir, raw_payload=html, raw_name="web_page.html")
 
 
+def fetch_futu_profile(
+    profile_url: str,
+    out_dir: str | Path,
+    author: str = "",
+    timeout: int = 30,
+    auth_header: str = "",
+) -> list[SourceStatement]:
+    """Capture a public Futu/NiuNiu profile page as a source document.
+
+    Futu OpenAPI is mainly for quote/trading data and does not expose a stable
+    public endpoint for community profile posts. This connector therefore treats
+    the profile page as a web source, while keeping a distinct source_type so the
+    downstream AI prompt and audit files can identify where it came from.
+    """
+    if "futunn.com" not in urlparse(profile_url).netloc.lower():
+        raise ValueError("futu-fetch 需要 q.futunn.com 或 futunn.com 的 profile 页面链接。")
+    items = fetch_web_page(
+        url=profile_url,
+        out_dir=out_dir,
+        author=author,
+        source_type="futu",
+        timeout=timeout,
+        auth_header=auth_header,
+    )
+    if not items or len(items[0].text.strip()) < 80:
+        raise RuntimeError(
+            "富途页面没有返回足够的可保存文本。常见原因是页面需要登录、地区访问受限，"
+            "或内容由客户端动态加载。可以在浏览器登录后传入 Cookie/header，"
+            "或者把页面文字整理成 CSV 后用 statement-csv-import 导入。"
+        )
+    return items
+
+
 def save_source_statements(
     statements: list[SourceStatement],
     out_dir: str | Path,

@@ -31,13 +31,15 @@ def normalize_profile(value: str) -> str:
         parts = [part for part in parsed.path.split("/") if part]
         if len(parts) >= 2 and parts[0] == "people":
             value = parts[1]
+        elif len(parts) >= 2 and parts[0] == "profile" and "futunn.com" in parsed.netloc.lower():
+            value = f"futu_{parts[1]}"
     value = value.lower()
     value = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "-", value)
     value = re.sub(r"\s+", "-", value)
     value = re.sub(r"-{2,}", "-", value)
     value = value.strip(".-_")
     if not value:
-        raise ValueError("博主归档名不能为空。可以填英文代号，例如 xu-ze-qiu；也可以点“从主页生成”。")
+        raise ValueError("归档名不能为空。可以填英文代号，例如 example_profile；也可以点“从主页生成”。")
     return value
 
 
@@ -73,7 +75,7 @@ def apply_profile_defaults(args: object) -> None:
 
     if command == "zhihu-fetch":
         setattr(args, "out_dir", str(paths.zhihu_posts))
-    elif command in {"rss-fetch", "web-fetch", "statement-csv-import"}:
+    elif command in {"rss-fetch", "web-fetch", "futu-fetch", "statement-csv-import"}:
         setattr(args, "out_dir", str(paths.zhihu_posts))
     elif command == "zhihu-clean-paid":
         setattr(args, "dir", str(paths.zhihu_posts))

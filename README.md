@@ -7,7 +7,7 @@ Finance Opinion Backtester 是一个本地化的财经观点回测工具。它�
 ## 功能概览
 
 - 桌面 GUI：输入信息源、API Key 和必要认证信息后，一键完成采集、AI 分析、行情下载和 HTML 报告生成。
-- 多信息源：支持知乎主页、RSS/Atom、单网页和外部 CSV 导入。
+- 多信息源：支持知乎主页、RSS/Atom、单网页、富途牛牛 profile 页面和外部 CSV 导入。
 - 独立归档：每个分析对象使用一个 `profile`，原文、AI 缓存、行情、CSV 和 HTML 报告互不混淆。
 - AI 抽取：调用 DeepSeek 或其他 OpenAI 兼容接口，把长文本整理为 `asset / direction / horizon_days / summary` 等字段。
 - 标的映射：先保留 AI 抽取出的原始标的名，再尝试映射到可下载行情的股票、ETF、指数或商品代码。
@@ -86,6 +86,25 @@ python -m market_belief_backtester.cli web-fetch `
   --profile example_profile `
   --url "https://example.com/article.html" `
   --author "示例作者"
+```
+
+采集富途牛牛 profile 页面：
+
+```powershell
+python -m market_belief_backtester.cli futu-fetch `
+  --profile example_profile `
+  --url "https://q.futunn.com/profile/example-id" `
+  --author "示例作者"
+```
+
+如果页面需要登录态，可以传入请求头：
+
+```powershell
+python -m market_belief_backtester.cli futu-fetch `
+  --profile example_profile `
+  --url "https://q.futunn.com/profile/example-id" `
+  --author "示例作者" `
+  --auth-header "Cookie: your_cookie_here"
 ```
 
 导入外部发言 CSV：
@@ -206,6 +225,10 @@ RSS/Atom 适合采集新闻站、博客、公告、公开发言流等内容。�
 ### 网页
 
 单网页采集适合临时导入公开文章、公告、演讲稿或访谈页面。网页解析不保证适配所有站点，必要时可以把内容整理成 CSV 后导入。
+
+### 富途牛牛
+
+富途 OpenAPI 主要面向行情和交易能力，不保证提供社区 profile 发言的公开稳定接口。本项目的富途入口会先把公开 profile 页面作为网页信息源采集；如果页面由客户端动态加载、需要登录态或地区访问受限，可以传入 Cookie/header，或者把页面内容整理成 CSV 后导入。
 
 ### CSV
 

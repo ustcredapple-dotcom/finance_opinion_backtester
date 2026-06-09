@@ -23,13 +23,13 @@ class SourceImportTests(TestCase):
             saved = save_source_statements(
                 [
                     SourceStatement(
-                        id="trump_1",
+                        id="example_1",
                         source_type="rss",
-                        title="Tariff comments",
-                        author="Donald Trump",
+                        title="Market comments",
+                        author="Example Author",
                         published_at=None,
                         url="https://example.com/post",
-                        text="Tariffs will make the market stronger.",
+                        text="Policy comments may affect the market.",
                     )
                 ],
                 out_dir,
@@ -49,12 +49,12 @@ class SourceImportTests(TestCase):
                 "2025-01-01T10:00:00+00:00,Speech,https://example.com,Stocks will rise.\n",
                 encoding="utf-8-sig",
             )
-            saved = import_statement_csv(csv_path, root / "out", default_author="Donald Trump")
+            saved = import_statement_csv(csv_path, root / "out", default_author="Example Author")
 
             md_text = next((root / "out" / "text").glob("*.md")).read_text(encoding="utf-8")
 
         self.assertEqual(len(saved), 1)
-        self.assertIn("author: Donald Trump", md_text)
+        self.assertIn("author: Example Author", md_text)
         self.assertIn("Stocks will rise.", md_text)
 
     def test_parse_rss_with_dc_and_content_namespaces(self) -> None:
@@ -67,7 +67,7 @@ class SourceImportTests(TestCase):
               <title>Market comment</title>
               <link>https://example.com/post/1</link>
               <pubDate>Mon, 01 Jun 2026 12:00:00 GMT</pubDate>
-              <dc:creator>Donald Trump</dc:creator>
+              <dc:creator>Example Author</dc:creator>
               <content:encoded><![CDATA[<p>Tariffs will make stocks stronger.</p>]]></content:encoded>
             </item>
           </channel>
@@ -77,7 +77,7 @@ class SourceImportTests(TestCase):
         items = _parse_rss_or_atom(ET.fromstring(payload), "https://example.com/feed", "", "rss")
 
         self.assertEqual(len(items), 1)
-        self.assertEqual(items[0].author, "Donald Trump")
+        self.assertEqual(items[0].author, "Example Author")
         self.assertIn("Tariffs will make stocks stronger.", items[0].text)
 
     def test_trumpstruth_feed_backfill_detection_and_url(self) -> None:

@@ -16,7 +16,7 @@ from .market_data import fetch_prices_for_statements
 from .prices import CsvPriceStore
 from .profiles import apply_profile_defaults, profile_paths
 from .report import render_markdown_report
-from .sources import fetch_rss_items, fetch_web_page, import_statement_csv
+from .sources import fetch_futu_profile, fetch_rss_items, fetch_web_page, import_statement_csv
 from .visual_report import generate_visual_report
 from .zhihu import ZhihuClient, ZhihuRequestError, clean_paid_posts, fetch_user_posts, load_cookie
 
@@ -53,7 +53,7 @@ def main() -> None:
     _add_profile_arg(rss_parser)
     rss_parser.add_argument("--feed-url", required=True, help="RSS/Atom feed URL。")
     rss_parser.add_argument("--out-dir", default="work/source_posts", help="保存目录。")
-    rss_parser.add_argument("--author", default="", help="默认作者名，例如 Donald Trump。")
+    rss_parser.add_argument("--author", default="", help="默认作者名，例如 示例作者。")
     rss_parser.add_argument("--source-type", default="rss", help="来源类型标签，例如 trump-rss。")
     rss_parser.add_argument("--max-items", type=int, default=50, help="最多保存条数。")
     rss_parser.set_defaults(func=_cmd_rss_fetch)
@@ -67,6 +67,14 @@ def main() -> None:
     web_parser.add_argument("--published-at", default="", help="手工指定发布时间，ISO 8601。")
     web_parser.add_argument("--source-type", default="web", help="来源类型标签。")
     web_parser.set_defaults(func=_cmd_web_fetch)
+
+    futu_parser = subparsers.add_parser("futu-fetch", help="采集富途牛牛公开 profile 页面，并保存成 Markdown。")
+    _add_profile_arg(futu_parser)
+    futu_parser.add_argument("--url", required=True, help="富途牛牛 profile 页面 URL。")
+    futu_parser.add_argument("--out-dir", default="work/source_posts", help="保存目录。")
+    futu_parser.add_argument("--author", default="", help="作者名。")
+    futu_parser.add_argument("--auth-header", default="", help="可选，请求头，例如 Cookie: ... 或 Authorization: Bearer ...")
+    futu_parser.set_defaults(func=_cmd_futu_fetch)
 
     csv_import_parser = subparsers.add_parser("statement-csv-import", help="导入外部发言 CSV，并保存成 Markdown。")
     _add_profile_arg(csv_import_parser)
@@ -122,7 +130,7 @@ def main() -> None:
     backtest_parser.set_defaults(func=_cmd_backtest)
 
     profile_parser = subparsers.add_parser("profile-paths", help="查看某个博主 profile 的所有输入输出路径。")
-    profile_parser.add_argument("--profile", required=True, help="博主代号，例如 lrc-8 或 taohuayuan。")
+    profile_parser.add_argument("--profile", required=True, help="归档代号，例如 example_profile。")
     profile_parser.set_defaults(func=_cmd_profile_paths)
 
     _add_backtest_args(parser, required=False)
@@ -139,7 +147,7 @@ def main() -> None:
 
 
 def _add_profile_arg(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--profile", help="博主归档代号。设置后自动使用独立 work/data/outputs 路径。")
+    parser.add_argument("--profile", help="归档代号。设置后自动使用独立 work/data/outputs 路径。")
 
 
 def _add_backtest_args(parser: argparse.ArgumentParser, required: bool = True) -> None:
@@ -243,6 +251,16 @@ def _cmd_web_fetch(args: argparse.Namespace) -> None:
         source_type=args.source_type,
     )
     print(f"已保存 {len(items)} 条网页发言到 {args.out_dir}")
+
+
+def _cmd_futu_fetch(args: argparse.Namespace) -> None:
+    items = fetch_futu_profile(
+        profile_url=args.url,
+        out_dir=args.out_dir,
+        author=args.author,
+        auth_header=args.auth_header,
+    )
+    print(f"已保存 {len(items)} 条富途牛牛 profile 内容到 {args.out_dir}")
 
 
 def _cmd_statement_csv_import(args: argparse.Namespace) -> None:
