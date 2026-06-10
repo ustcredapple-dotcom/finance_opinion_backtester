@@ -39,6 +39,7 @@ class FinanceBacktesterApp(tk.Tk):
         self.profile_var = tk.StringVar(value="example_profile")
         self.display_name_var = tk.StringVar(value="示例作者")
         self.persona_type_var = tk.StringVar(value="跟随者")
+        self.horizon_preference_var = tk.StringVar(value="中")
         self.zhihu_url_var = tk.StringVar(value="")
         self.zhihu_source_var = tk.BooleanVar(value=True)
         self.rss_source_var = tk.BooleanVar(value=False)
@@ -84,37 +85,46 @@ class FinanceBacktesterApp(tk.Tk):
             state="readonly",
             width=12,
         ).grid(row=1, column=1, sticky="w", pady=4)
-        ttk.Label(form, text="信息源").grid(row=1, column=2, sticky="w", padx=(16, 8), pady=4)
+        ttk.Label(form, text="观察周期").grid(row=1, column=2, sticky="w", padx=(16, 8), pady=4)
+        ttk.Combobox(
+            form,
+            textvariable=self.horizon_preference_var,
+            values=["短", "中", "长"],
+            state="readonly",
+            width=8,
+        ).grid(row=1, column=3, sticky="w", pady=4)
+
+        ttk.Label(form, text="信息源").grid(row=2, column=0, sticky="w", padx=(0, 8), pady=4)
         source_checks = ttk.Frame(form)
-        source_checks.grid(row=1, column=3, sticky="w", pady=4)
+        source_checks.grid(row=2, column=1, columnspan=3, sticky="w", pady=4)
         ttk.Checkbutton(source_checks, text="知乎", variable=self.zhihu_source_var).pack(side="left")
         ttk.Checkbutton(source_checks, text="RSS/Atom", variable=self.rss_source_var).pack(side="left", padx=(14, 0))
         ttk.Checkbutton(source_checks, text="网页", variable=self.web_source_var).pack(side="left", padx=(14, 0))
         ttk.Checkbutton(source_checks, text="富途牛牛", variable=self.futu_source_var).pack(side="left", padx=(14, 0))
 
-        ttk.Label(form, text="知乎主页").grid(row=2, column=0, sticky="w", padx=(0, 8), pady=4)
-        ttk.Entry(form, textvariable=self.zhihu_url_var).grid(row=2, column=1, columnspan=2, sticky="ew", pady=4)
-        ttk.Button(form, text="从主页生成归档名", command=self._fill_profile_from_url).grid(row=2, column=3, sticky="e", padx=(8, 0), pady=4)
+        ttk.Label(form, text="知乎主页").grid(row=3, column=0, sticky="w", padx=(0, 8), pady=4)
+        ttk.Entry(form, textvariable=self.zhihu_url_var).grid(row=3, column=1, columnspan=2, sticky="ew", pady=4)
+        ttk.Button(form, text="从主页生成归档名", command=self._fill_profile_from_url).grid(row=3, column=3, sticky="e", padx=(8, 0), pady=4)
 
-        ttk.Label(form, text="知乎 Cookie 文件").grid(row=3, column=0, sticky="w", padx=(0, 8), pady=4)
-        ttk.Entry(form, textvariable=self.cookie_file_var).grid(row=3, column=1, columnspan=2, sticky="ew", pady=4)
-        ttk.Button(form, text="选择", command=self._choose_cookie_file).grid(row=3, column=3, sticky="w", padx=(8, 0), pady=4)
+        ttk.Label(form, text="知乎 Cookie 文件").grid(row=4, column=0, sticky="w", padx=(0, 8), pady=4)
+        ttk.Entry(form, textvariable=self.cookie_file_var).grid(row=4, column=1, columnspan=2, sticky="ew", pady=4)
+        ttk.Button(form, text="选择", command=self._choose_cookie_file).grid(row=4, column=3, sticky="w", padx=(8, 0), pady=4)
 
-        ttk.Label(form, text="知乎 Cookie 内容").grid(row=4, column=0, sticky="nw", padx=(0, 8), pady=4)
+        ttk.Label(form, text="知乎 Cookie 内容").grid(row=5, column=0, sticky="nw", padx=(0, 8), pady=4)
         self.cookie_entry = tk.Text(form, height=3, wrap="word")
-        self.cookie_entry.grid(row=4, column=1, columnspan=3, sticky="ew", pady=4)
+        self.cookie_entry.grid(row=5, column=1, columnspan=3, sticky="ew", pady=4)
 
-        ttk.Label(form, text="RSS/Atom 地址").grid(row=5, column=0, sticky="w", padx=(0, 8), pady=4)
-        ttk.Entry(form, textvariable=self.rss_url_var).grid(row=5, column=1, columnspan=2, sticky="ew", pady=4)
-        ttk.Entry(form, textvariable=self.rss_auth_var).grid(row=5, column=3, sticky="ew", padx=(8, 0), pady=4)
+        ttk.Label(form, text="RSS/Atom 地址").grid(row=6, column=0, sticky="w", padx=(0, 8), pady=4)
+        ttk.Entry(form, textvariable=self.rss_url_var).grid(row=6, column=1, columnspan=2, sticky="ew", pady=4)
+        ttk.Entry(form, textvariable=self.rss_auth_var).grid(row=6, column=3, sticky="ew", padx=(8, 0), pady=4)
 
-        ttk.Label(form, text="网页地址").grid(row=6, column=0, sticky="w", padx=(0, 8), pady=4)
-        ttk.Entry(form, textvariable=self.web_url_var).grid(row=6, column=1, columnspan=2, sticky="ew", pady=4)
-        ttk.Entry(form, textvariable=self.web_auth_var).grid(row=6, column=3, sticky="ew", padx=(8, 0), pady=4)
-        ttk.Label(form, text="富途 profile").grid(row=7, column=0, sticky="w", padx=(0, 8), pady=4)
-        ttk.Entry(form, textvariable=self.futu_url_var).grid(row=7, column=1, columnspan=2, sticky="ew", pady=4)
-        ttk.Entry(form, textvariable=self.futu_auth_var).grid(row=7, column=3, sticky="ew", padx=(8, 0), pady=4)
-        ttk.Label(form, text="右侧验证头可选，如 Cookie: ... 或 Authorization: Bearer ...").grid(row=8, column=1, columnspan=3, sticky="w", pady=(0, 2))
+        ttk.Label(form, text="网页地址").grid(row=7, column=0, sticky="w", padx=(0, 8), pady=4)
+        ttk.Entry(form, textvariable=self.web_url_var).grid(row=7, column=1, columnspan=2, sticky="ew", pady=4)
+        ttk.Entry(form, textvariable=self.web_auth_var).grid(row=7, column=3, sticky="ew", padx=(8, 0), pady=4)
+        ttk.Label(form, text="富途 profile").grid(row=8, column=0, sticky="w", padx=(0, 8), pady=4)
+        ttk.Entry(form, textvariable=self.futu_url_var).grid(row=8, column=1, columnspan=2, sticky="ew", pady=4)
+        ttk.Entry(form, textvariable=self.futu_auth_var).grid(row=8, column=3, sticky="ew", padx=(8, 0), pady=4)
+        ttk.Label(form, text="右侧验证头可选，如 Cookie: ... 或 Authorization: Bearer ...").grid(row=9, column=1, columnspan=3, sticky="w", pady=(0, 2))
 
         secret_frame = ttk.LabelFrame(root, text="敏感信息", padding=12)
         secret_frame.pack(fill="x", pady=(10, 0))
@@ -312,6 +322,7 @@ class FinanceBacktesterApp(tk.Tk):
             "futu_url": futu_url,
             "selected_sources": selected_sources,
             "persona_type": self.persona_type_var.get().strip() or "跟随者",
+            "horizon_preference": self.horizon_preference_var.get().strip() or "中",
             "max_items": int(self.max_items_var.get()),
             "analysis_mode": self.analysis_mode_var.get().strip() or "覆盖重来",
             "model": self.model_var.get().strip() or DEFAULT_DEEPSEEK_MODEL,
@@ -333,6 +344,7 @@ class FinanceBacktesterApp(tk.Tk):
             "futu_auth_header": self.futu_auth_var.get().strip(),
             "selected_sources": selected_sources,
             "persona_type": config["persona_type"],
+            "horizon_preference": config["horizon_preference"],
             "api_key": api_key,
             "cookie": self._load_or_save_cookie(paths) if "zhihu" in selected_sources else None,
             "model": config["model"],
@@ -517,6 +529,7 @@ class FinanceBacktesterApp(tk.Tk):
         base_prompt = load_prompt(DEFAULT_PROMPT_FILE)
         selected_sources = set(context.get("selected_sources") or [])
         source_prompt = ""
+        horizon_prompt = self._horizon_preference_prompt(context.get("horizon_preference") or "中")
         if "futu" in selected_sources:
             source_prompt += (
                 "\n\n信息源规则：富途牛牛/futu 超短线评论。\n"
@@ -542,7 +555,30 @@ class FinanceBacktesterApp(tk.Tk):
                 "请优先抽取其明确表达的市场方向判断，不要把每个背景信息都强行当作预测。"
                 "但如果文中明确提到强相关事件、人物或行业，例如伊朗战争、马斯克、英伟达、银行股、高股息资产，也可以补充输出相关标的的 neutral 观察点，is_actionable=false，只用于展示和拉行情，不计入准确率。"
             )
-        return base_prompt + source_prompt + role_prompt
+        return base_prompt + source_prompt + horizon_prompt + role_prompt
+
+    def _horizon_preference_prompt(self, preference: str) -> str:
+        normalized = (preference or "中").strip()
+        if normalized.startswith("短"):
+            return (
+                "\n\n观察周期偏好：短。\n"
+                "这个设置只用于原文没有明确期限的判断；如果原文写了今天、三天、本周、一个月、半年、长期等明确时间，必须按原文。\n"
+                "当原文只是笼统说看多、看空、有机会、见顶、回调、反弹、做多、做空且没有期限时，默认 horizon_label=短线，horizon_days=7。\n"
+                "如果文本语境是盘中、盘前、期权短评、日内交易，优先用 horizon_days=1；“这几天/近几天”用 3；“本周”用 5。\n"
+            )
+        if normalized.startswith("长"):
+            return (
+                "\n\n观察周期偏好：长。\n"
+                "这个设置只用于原文没有明确期限的判断；如果原文写了今天、三天、本周、一个月、半年、长期等明确时间，必须按原文。\n"
+                "当原文只是笼统说看多、看空、配置、趋势、景气、低估、高估、持有、周期反转且没有期限时，默认 horizon_label=长期，horizon_days=180。\n"
+                "如果语义明显是战略配置、长期持有、产业趋势或宏观周期，但没有给具体天数，可以用 365；不要把明确的短线交易评论硬改成长线。\n"
+            )
+        return (
+            "\n\n观察周期偏好：中。\n"
+            "这个设置只用于原文没有明确期限的判断；如果原文写了今天、三天、本周、一个月、半年、长期等明确时间，必须按原文。\n"
+            "当原文只是笼统说看多、看空、有机会、回调、趋势、配置且没有期限时，默认 horizon_label=中期，horizon_days=30。\n"
+            "如果文本明确是日内/本周短线，则用 1/3/5/7；如果文本明确是长期配置或产业周期，则用 180 或 365。\n"
+        )
 
     def _fetch_prices(self, context: dict) -> None:
         paths = context["paths"]
