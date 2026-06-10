@@ -23,6 +23,9 @@ KNOWN_ASSET_ALIASES: dict[str, list[str]] = {
     "BCO": ["布伦特", "布油", "brent"],
     "COPPER": ["铜", "沪铜", "伦铜", "铜期货"],
     "ALUMINUM": ["铝", "沪铝", "铝期货"],
+    "RAPESEED_OIL": ["菜油", "菜籽油", "郑油", "菜油期货", "菜籽油期货"],
+    "RUBBER": ["橡胶", "天然橡胶", "沪胶", "橡胶期货", "天然橡胶期货"],
+    "UREA": ["尿素", "尿素期货"],
     "DXY": ["美元指数", "美指", "dxy"],
     "US10Y": ["10年期美债", "十年期美债", "美国10年期国债", "美债收益率"],
     "BTC": ["比特币", "btc", "bitcoin"],
@@ -730,7 +733,7 @@ SYSTEM_PROMPT = """你是金融文本结构化助手。你的任务不是预测�
       "market": "市场分类，例如 黄金、美股、A股、港股、加密货币、宏观、其他",
       "asset_name": "中文标的名，例如 黄金、沪深300、纳斯达克、比特币",
       "summary": "一句中文概括，保留作者判断，不添加你自己的观点",
-      "asset": "可交易标的代码，例如 XAUUSD、CSI300、SSE、NIKKEI、KOSPI、HSI、HSTECH、AAPL、SAMSUNG、SKHYNIX；不确定则写 UNKNOWN",
+      "asset": "可交易标的代码，例如 XAUUSD、CSI300、SSE、NIKKEI、KOSPI、HSI、HSTECH、AAPL、SAMSUNG、SKHYNIX、RAPESEED_OIL、RUBBER、UREA；不确定则写 UNKNOWN",
       "direction": "bullish、bearish、neutral 三选一",
       "horizon_label": "短线、中期、长期、不明确 四选一",
       "horizon_days": "整数天数；普通短线默认 7，中期默认 30，长期默认 180，不确定默认 30；但富途牛牛/futu 短评默认 1，最多默认 3",
@@ -753,7 +756,7 @@ SYSTEM_PROMPT = """你是金融文本结构化助手。你的任务不是预测�
 6. 不要给投资建议，只做文本压缩和结构化。
 7. 如果原文在 Markdown 头部有 title、published_at、url、type、author，必须尽量复制到对应字段。
 8. 输出必须是合法 JSON，不能有 Markdown 代码块。
-9. 常见名称映射：SK海力士/SK Hynix/海力士 写 SKHYNIX；三星/三星电子写 SAMSUNG；日经/日经225写 NIKKEI；韩股/KOSPI写 KOSPI；恒生科技写 HSTECH；恒生指数写 HSI；上证/大盘写 SSE；创业板写 CHINEXT。
+9. 常见名称映射：SK海力士/SK Hynix/海力士 写 SKHYNIX；三星/三星电子写 SAMSUNG；日经/日经225写 NIKKEI；韩股/KOSPI写 KOSPI；恒生科技写 HSTECH；恒生指数写 HSI；上证/大盘写 SSE；创业板写 CHINEXT；菜油/菜籽油写 RAPESEED_OIL；橡胶/天然橡胶/沪胶写 RUBBER；尿素写 UREA。
 10. 如果 Markdown 头部 type 是 futu，或正文明显来自富途牛牛 profile/comment/post，请按盘中/盘前/短线交易语境处理：反弹、跳空、做空机会、止盈、止损、put/call、盘前、今天、等一下、再看看，默认 horizon_days=1；这几天/近几天/等几天/短期继续，默认 horizon_days=3；本周/周五前，默认 horizon_days=5；只有原文明说一周、一个月、半年、期权到期日等，才按原文给更长周期。不要把富途短评默认成 7 天或 30 天。
 11. 对政治人物、公司高管、央行官员等发言同样适用：只抽取可回测的市场方向判断，例如“关税将打击美股/科技股”“美元将走强”“油价会下跌”。纯政治立场、辱骂、竞选口号、无法对应市场标的的内容不要强行生成 actionable 判断。
 """

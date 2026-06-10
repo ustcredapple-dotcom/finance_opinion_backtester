@@ -14,6 +14,8 @@ from urllib.request import Request, urlopen
 
 
 YAHOO_CHART_BASE_URL = "https://query1.finance.yahoo.com/v8/finance/chart"
+SINA_FUTURES_OLD_URL = "https://stock2.finance.sina.com.cn/futures/api/json.php/IndexService.getInnerFuturesDailyKLine"
+SINA_FUTURES_NEW_URL = "https://stock2.finance.sina.com.cn/futures/api/jsonp.php/var%20_{symbol}=/InnerFuturesNewService.getDailyKLine"
 
 
 @dataclass(frozen=True)
@@ -87,9 +89,14 @@ def fetch_prices_for_statements(
                 progress(f"行情失败：{asset} -> asset_map.csv 中没有这个标的映射")
             continue
         try:
-            if mapping.provider.lower() != "yahoo":
+            provider = mapping.provider.lower()
+            if provider == "yahoo":
+                fetched = fetch_yahoo_daily(mapping, start_date, end_date)
+            elif provider == "sina_futures":
+                fetched = fetch_sina_futures_daily(mapping, start_date, end_date)
+            else:
                 raise ValueError(f"暂不支持 provider={mapping.provider}")
-            all_prices.extend(fetch_yahoo_daily(mapping, start_date, end_date))
+            all_prices.extend(fetched)
             message = f"完成行情：{asset} -> {mapping.symbol}"
             print(message)
             if progress:
@@ -185,6 +192,82 @@ def fetch_yahoo_daily(mapping: AssetMapping, start: date, end: date) -> list[Dai
     url = f"{YAHOO_CHART_BASE_URL}/{mapping.symbol}?{params}"
     payload = _get_json(url)
     return parse_yahoo_chart(payload, mapping)
+
+
+def fetch_sina_futures_daily(mapping: AssetMapping, start: date, end: date) -> list[DailyPrice]:
+    if end < start:
+        return []
+    old_url = f"{SINA_FUTURES_OLD_URL}?{urlencode({'symbol': mapping.symbol})}"
+    old_text = _get_text(old_url, referer="https://finance.sina.com.cn/")
+    prices = parse_sina_futures_daily(old_text, mapping, start, end)
+    if prices:
+        return prices
+
+    new_url = f"{SINA_FUTURES_NEW_URL.format(symbol=mapping.symbol)}?{urlencode({'symbol': mapping.symbol})}"
+    new_text = _get_text(new_url, referer="https://finance.sina.com.cn/")
+    prices = parse_sina_futures_daily(new_text, mapping, start, end)
+    if not prices:
+        raise ValueError("新浪期货返回空结果")
+    return prices
+
+
+def parse_sina_futures_daily(
+    payload: str,
+    mapping: AssetMapping,
+    start: date | None = None,
+    end: date | None = None,
+) -> list[DailyPrice]:
+    text = payload.strip()
+    if not text or text == "null":
+        return []
+    if "=" in text and "(" in text and text.rstrip().endswith(";"):
+        start_index = text.find("(")
+        end_index = text.rfind(")")
+        text = text[start_index + 1 : end_index].strip()
+    if text == "null":
+        return []
+
+    rows = json.loads(text)
+    prices: list[DailyPrice] = []
+    for row in rows:
+        if isinstance(row, dict):
+            row_date = date.fromisoformat(str(row.get("d") or row.get("date")))
+            open_value = _to_float(row.get("o"))
+            high_value = _to_float(row.get("h"))
+            low_value = _to_float(row.get("l"))
+            close_value = _to_float(row.get("c"))
+            volume_value = _to_int(row.get("v"))
+        else:
+            row_date = date.fromisoformat(str(row[0]))
+            open_value = _to_float(_value_at(row, 1))
+            high_value = _to_float(_value_at(row, 2))
+            low_value = _to_float(_value_at(row, 3))
+            close_value = _to_float(_value_at(row, 4))
+            volume_value = _to_int(_value_at(row, 5))
+        if close_value is None:
+            continue
+        if start and row_date < start:
+            continue
+        if end and row_date > end:
+            continue
+        prices.append(
+            DailyPrice(
+                date=row_date,
+                asset=mapping.asset,
+                open=open_value,
+                high=high_value,
+                low=low_value,
+                raw_close=close_value,
+                close=float(close_value),
+                adj_close=None,
+                volume=volume_value,
+                provider=mapping.provider,
+                symbol=mapping.symbol,
+                name=mapping.name,
+                note=mapping.note,
+            )
+        )
+    return prices
 
 
 def parse_yahoo_chart(payload: dict[str, Any], mapping: AssetMapping) -> list[DailyPrice]:
@@ -304,6 +387,25 @@ def _get_json(url: str) -> dict[str, Any]:
     try:
         with urlopen(request, timeout=30) as response:
             return json.loads(response.read().decode("utf-8"))
+    except HTTPError as exc:
+        body = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"HTTP {exc.code}: {body[:500]}") from exc
+    except URLError as exc:
+        raise RuntimeError(str(exc)) from exc
+
+
+def _get_text(url: str, referer: str = "") -> str:
+    headers = {
+        "Accept": "application/json,text/plain,*/*",
+        "User-Agent": "Mozilla/5.0 market-belief-backtester/0.1",
+    }
+    if referer:
+        headers["Referer"] = referer
+    request = Request(url, headers=headers)
+    try:
+        with urlopen(request, timeout=30) as response:
+            charset = response.headers.get_content_charset() or "utf-8"
+            return response.read().decode(charset, errors="replace")
     except HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
         raise RuntimeError(f"HTTP {exc.code}: {body[:500]}") from exc

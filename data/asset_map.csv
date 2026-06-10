@@ -9,6 +9,11 @@ XAGUSD,yahoo,SI=F,COMEX白银期货,Yahoo无稳定现货XAGUSD时用白银连续
 SILVER,yahoo,SI=F,COMEX白银期货,
 COPPER,yahoo,HG=F,COMEX铜期货,
 ALUMINUM,yahoo,ALI=F,铝期货,
+RAPESEED_OIL,sina_futures,OI0,郑商所菜油连续,国内菜籽油/菜油期货连续合约；来源为新浪财经期货日线
+CAIYOU,sina_futures,OI0,郑商所菜油连续,菜油别名
+RUBBER,sina_futures,RU0,上期所天然橡胶连续,国内天然橡胶/橡胶期货连续合约；来源为新浪财经期货日线
+NATURAL_RUBBER,sina_futures,RU0,上期所天然橡胶连续,橡胶别名
+UREA,sina_futures,UR0,郑商所尿素连续,国内尿素期货连续合约；来源为新浪财经期货日线
 SOYBEAN,yahoo,ZS=F,CBOT大豆期货,
 CORN,yahoo,ZC=F,CBOT玉米期货,
 WHEAT,yahoo,ZW=F,CBOT小麦期货,

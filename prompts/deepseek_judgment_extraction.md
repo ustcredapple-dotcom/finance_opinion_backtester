@@ -12,7 +12,7 @@
       "market": "市场分类，例如 美股、A股、港股、黄金、原油、美元、利率、加密货币、宏观、行业",
       "asset_name": "原文中的标的或可回测代理名称，例如 美股大盘、美元指数、WTI原油、美国能源股、美国工业股、长期美债",
       "summary": "一句中文概括，只保留作者判断，不加入你自己的观点",
-      "asset": "可交易标的代码，例如 SPY、SPX、QQQ、US_TECH、XLE、XLI、XLF、TLT、DXY、US10Y、CL、XAUUSD、BTC、CSI300、SSE、NIKKEI、KOSPI、HSI、HSTECH；不确定则写 UNKNOWN",
+      "asset": "可交易标的代码，例如 SPY、SPX、QQQ、US_TECH、XLE、XLI、XLF、TLT、DXY、US10Y、CL、XAUUSD、BTC、CSI300、SSE、NIKKEI、KOSPI、HSI、HSTECH、RAPESEED_OIL、RUBBER、UREA；不确定则写 UNKNOWN",
       "direction": "bullish、bearish、neutral 三选一",
       "horizon_label": "短线、中期、长期、不明确 四选一",
       "horizon_days": "整数天数；普通短线默认 7，中期默认 30，长期默认 180，不明确默认 30；但富途牛牛/futu 短评默认 1，最多默认 3",
@@ -57,6 +57,6 @@
    - “银行/金融监管放松、金融股受益” -> XLF bullish。
    - “应降息/利率会下降/美债收益率应下降” -> US10Y bearish；如说长期美债价格受益，可用 TLT bullish。
    - “通胀会下降”通常可对应 US10Y bearish、DXY neutral 或 SPY bullish，只有原文明确说市场影响时才输出。
-11. 常见名称映射：美股大盘写 SPY；标普500写 SPX 或 SPY；纳斯达克100写 QQQ 或 NDX；黄金写 XAUUSD；原油写 CL；美元指数写 DXY；10年期美债收益率写 US10Y。
+11. 常见名称映射：美股大盘写 SPY；标普500写 SPX 或 SPY；纳斯达克100写 QQQ 或 NDX；黄金写 XAUUSD；原油写 CL；美元指数写 DXY；10年期美债收益率写 US10Y；菜油/菜籽油写 RAPESEED_OIL；橡胶/天然橡胶/沪胶写 RUBBER；尿素写 UREA。
 12. 如果只能判断宏观好坏，但没有未来价格方向，direction 用 neutral，is_actionable=false，confidence 不超过 0.4。
 13. 输出必须是合法 JSON，不能有 Markdown 代码块。
