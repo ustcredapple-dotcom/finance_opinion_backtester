@@ -231,14 +231,20 @@ def parse_sina_futures_daily(
     prices: list[DailyPrice] = []
     for row in rows:
         if isinstance(row, dict):
-            row_date = date.fromisoformat(str(row.get("d") or row.get("date")))
+            try:
+                row_date = date.fromisoformat(str(row.get("d") or row.get("date")))
+            except ValueError:
+                continue
             open_value = _to_float(row.get("o"))
             high_value = _to_float(row.get("h"))
             low_value = _to_float(row.get("l"))
             close_value = _to_float(row.get("c"))
             volume_value = _to_int(row.get("v"))
         else:
-            row_date = date.fromisoformat(str(row[0]))
+            try:
+                row_date = date.fromisoformat(str(row[0]))
+            except (ValueError, IndexError):
+                continue
             open_value = _to_float(_value_at(row, 1))
             high_value = _to_float(_value_at(row, 2))
             low_value = _to_float(_value_at(row, 3))
